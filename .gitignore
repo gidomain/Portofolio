@@ -1,0 +1,8 @@
+node_modules/
+dist/
+*.local
+
+# Local reverse-engineering tooling (keep out of git, do not modify)
+opencode.json
+opencode.json.rea.backup
+.opencode/
