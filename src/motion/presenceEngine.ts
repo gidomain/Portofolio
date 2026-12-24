@@ -6,11 +6,11 @@ import type {
 } from './types';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
-const MAX_BUSY = 2;
+const MAX_BUSY = 1;
 const MAX_WANDER_RADIUS = 7;
 const POINTER_REPEL_RADIUS = 115;
 const POINTER_REPEL_FORCE = 26;
-const INTRO_TYPE_SPEED = 18; // ms per character
+const INTRO_TYPE_SPEED = 13; // ms per character
 const AMBIENT_SELECTOR = [
   '.vh-title',
   '.vh-intro',
@@ -79,14 +79,16 @@ function rectOf(el: Element): CachedRect {
 }
 
 function visibleRect(rect: CachedRect): boolean {
+  const maxW = Math.min(window.innerWidth * 0.62, 920);
+  const maxH = Math.min(window.innerHeight * 0.42, 340);
   return (
-    rect.width > 8 &&
-    rect.top > window.innerHeight * 0.12 &&
-    rect.bottom < window.innerHeight * 0.9 &&
-    rect.right > 0 &&
-    rect.left < window.innerWidth &&
-    rect.width < window.innerWidth * 0.8 &&
-    rect.height < window.innerHeight * 0.6
+    rect.width > 16 &&
+    rect.top > window.innerHeight * 0.14 &&
+    rect.bottom < window.innerHeight * 0.88 &&
+    rect.right > 24 &&
+    rect.left < window.innerWidth - 24 &&
+    rect.width <= maxW &&
+    rect.height <= maxH
   );
 }
 
@@ -360,8 +362,13 @@ export function createPresenceEngine({
   }
 
   // shortcut: rAF stays active across all page sections (matching venn) and pauses on document.hidden; revisit if a battery-saver toggle is added.
+  function prefersReducedMotion(): boolean {
+    return typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  }
+
   function canAnimate(): boolean {
-    return enabled && !destroyed && pageVisible;
+    return enabled && !destroyed && pageVisible && !prefersReducedMotion();
   }
 
   function startLoop(): void {
@@ -423,8 +430,8 @@ export function createPresenceEngine({
         }
       }
 
-      const stiff = cur.pen ? 260 : 38;
-      const damp = cur.pen ? 31 : 10.5;
+      const stiff = cur.pen ? 320 : 58;
+      const damp = cur.pen ? 33 : 12.5;
       cur.vx += ((tx - cur.x) * stiff - cur.vx * damp) * dt;
       cur.vy += ((ty - cur.y) * stiff - cur.vy * damp) * dt;
       cur.x += cur.vx * dt;
@@ -480,7 +487,7 @@ export function createPresenceEngine({
       const idle = cursors.filter((c) => !c.busy && time > c.rest);
       if (idle.length) {
         void startAmbientClaim(pick(idle));
-        nextClaim = time + rand(0.3, 0.7);
+        nextClaim = time + rand(0.7, 1.35);
       }
     }
   }
@@ -498,7 +505,7 @@ export function createPresenceEngine({
     cur.at = elementTarget(target, rand(0.3, 0.7), rand(0.35, 0.65));
     const isHover = Math.random() < 0.65;
 
-    await wait(rand(620, 820));
+    await wait(rand(420, 620));
     if (myGen !== gen || token !== cur.claimToken || !enabled || destroyed) return;
 
     if (!isHover) {
@@ -528,12 +535,18 @@ export function createPresenceEngine({
     )}px, ${(rect.top - 6).toFixed(1)}px, 0)`;
     cur.box.style.opacity = '1';
     cur.cur.classList.add('is-press');
-    setStatus(cur, messages.viewing);
+    const nearPointer =
+      pointerX > -1000 &&
+      Math.hypot(
+        rect.left + rect.width * 0.5 - pointerX,
+        rect.top + rect.height * 0.5 - pointerY
+      ) < 220;
+    setStatus(cur, nearPointer ? '' : messages.viewing);
     await wait(rand(220, 600));
     if (myGen !== gen || token !== cur.claimToken || !enabled || destroyed) return;
     cur.cur.classList.remove('is-press');
 
-    await wait(rand(1400, 2200));
+    await wait(rand(900, 1400));
     if (myGen !== gen || token !== cur.claimToken || !enabled || destroyed) return;
     cur.box.style.opacity = '';
     await wait(280);

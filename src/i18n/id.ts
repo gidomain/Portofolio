@@ -48,6 +48,7 @@ export const id: Dictionary = {
       { label: 'Mulai proyek', href: '#contact', variant: 'ghost' },
     ],
     socials: [
+      { id: 'github', label: 'GitHub' },
       { id: 'instagram', label: 'Instagram' },
       { id: 'email', label: 'Email' },
       { id: 'whatsapp', label: 'WhatsApp' },
@@ -655,7 +656,12 @@ export const id: Dictionary = {
         label: 'Email',
         value: 'anugrahmramadhan@gmail.com',
       },
-      {
+            {
+        id: 'github',
+        label: 'GitHub',
+        value: 'github.com/gidomain',
+      },
+{
         id: 'instagram',
         label: 'Instagram',
         value: '@nugist',

@@ -4,6 +4,7 @@ export const SOCIAL_LINKS: Record<
   SocialId,
   { href: string; external?: boolean }
 > = {
+  github: { href: 'https://github.com/gidomain', external: true },
   instagram: { href: 'https://instagram.com/nugist', external: true },
   email: { href: 'mailto:anugrahmramadhan@gmail.com' },
   whatsapp: { href: 'https://wa.me/6281394905300', external: true },
@@ -16,6 +17,7 @@ export const CONTACT_LINKS: Record<
   location: {},
   whatsapp: { href: 'https://wa.me/6281394905300', external: true },
   email: { href: 'mailto:anugrahmramadhan@gmail.com' },
+  github: { href: 'https://github.com/gidomain', external: true },
   instagram: { href: 'https://instagram.com/nugist', external: true },
 };
 

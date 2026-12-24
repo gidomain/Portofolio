@@ -52,7 +52,16 @@ function MapPinIcon() {
   );
 }
 
+function GitHubIcon() {
+  return (
+    <Svg fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M9 19c-4 1.3-4-2-5.6-2.5M14.6 21v-3.4a3 3 0 0 0-.8-2.3c2.7-.3 5.6-1.4 5.6-6a4.7 4.7 0 0 0-1.3-3.3 4.3 4.3 0 0 0-.1-3.2s-1-.3-3.4 1.3a11.6 11.6 0 0 0-6 0C6.2 2.5 5.2 2.8 5.2 2.8a4.3 4.3 0 0 0-.1 3.2A4.7 4.7 0 0 0 3.8 9.3c0 4.6 2.8 5.7 5.5 6a3 3 0 0 0-.8 2.3V21" />
+    </Svg>
+  );
+}
+
 export function ChannelIcon({ name }: { name: IconName }) {
+  if (name === 'github') return <GitHubIcon />;
   if (name === 'instagram') return <InstagramIcon />;
   if (name === 'whatsapp') return <WhatsAppIcon />;
   if (name === 'location') return <MapPinIcon />;

@@ -9,8 +9,8 @@ export type SectionId =
   | 'career'
   | 'contact';
 
-export type SocialId = 'instagram' | 'email' | 'whatsapp';
-export type ContactChannelId = 'location' | 'whatsapp' | 'email' | 'instagram';
+export type SocialId = 'github' | 'instagram' | 'email' | 'whatsapp';
+export type ContactChannelId = 'location' | 'github' | 'whatsapp' | 'email' | 'instagram';
 
 export type WorkId =
   | 'simrs'

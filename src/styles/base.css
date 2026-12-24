@@ -160,3 +160,33 @@ ol {
     scroll-behavior: auto !important;
   }
 }
+/* Smooth anchor clearance for floating capsule header + subtle theme scrollbar */
+section[id],
+footer[id] {
+  scroll-margin-top: calc(var(--header-h) + 18px);
+}
+
+html {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+
+html::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+html::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+html::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background-clip: content-box;
+  background-color: var(--border-strong);
+}
+
+html::-webkit-scrollbar-thumb:hover {
+  background-color: var(--accent);
+}
