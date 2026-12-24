@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { PORTRAIT } from '../../data/site';
 import { dict } from '../../i18n';
 import { asset } from '../../lib/paths';
 import { subscribeScroll } from '../../lib/scroll';
@@ -253,17 +252,7 @@ export function AboutSection() {
           <figure className="about-figure" data-reveal="fade-right">
             <div className="about-figure__frame">
               <div className="about-figure__media">
-                <picture>
-                  <source srcSet={asset(PORTRAIT.webp)} type="image/webp" />
-                  <img
-                    src={asset(PORTRAIT.png)}
-                    alt={about.portraitAlt}
-                    width={1024}
-                    height={1536}
-                    loading="lazy"
-                    decoding="async"
-                  />
-                </picture>
+                <img src={asset('images/gidomain.png')} alt={dict.hero.portraitAlt} width={1024} height={1536} loading="lazy" decoding="async" />
               </div>
             </div>
             <figcaption className="about-figure__caption">

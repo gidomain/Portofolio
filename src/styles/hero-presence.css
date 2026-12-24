@@ -1166,3 +1166,38 @@
   right: 8px;
 }
 /* === END FINAL .pcur--you BELOW-POINTER LOCK === */
+
+.vh-portrait,
+.vh-portrait::before,
+.vh-portrait::after,
+.vh-portrait img {
+  border: 0 !important;
+  outline: 0 !important;
+  box-shadow: none !important;
+}
+.vh-portrait img {
+  transform: scale(1.16);
+  transform-origin: 50% 24%;
+}
+
+/* === HERO PORTRAIT EDGE FIX === */
+.vh-portrait,
+.vh-portrait__inner,
+.vh-portrait__inner::before,
+.vh-portrait__inner::after {
+  border: 0 !important;
+  outline: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+}
+.vh-portrait__inner {
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 88%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 88%, transparent 100%);
+}
+.vh-portrait__inner img {
+  transform: scale(1.16);
+  transform-origin: 50% 24%;
+  mix-blend-mode: normal;
+  filter: contrast(1.06) saturate(0.92);
+}
+/* === END HERO PORTRAIT EDGE FIX === */
