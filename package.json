@@ -1,0 +1,26 @@
+{
+  "name": "anugrah-portfolio",
+  "private": true,
+  "version": "2.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build && node scripts/generate-seo.mjs",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "check:phase1": "node scripts/check-phase1.mjs",
+    "check:phase2": "node scripts/check-phase2.mjs",
+    "check:phase3": "node scripts/check-phase3.mjs"
+  },
+  "dependencies": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5"
+  }
+}
