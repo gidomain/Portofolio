@@ -442,8 +442,8 @@ export function createPresenceEngine({
   const youCur = makeEl('div', 'pcur pcur--you', container);
   const youSvg = document.createElementNS(SVG_NS, 'svg');
   youSvg.setAttribute('viewBox', '0 0 18 20');
-  youSvg.setAttribute('width', '14');
-  youSvg.setAttribute('height', '16');
+  youSvg.setAttribute('width', '18');
+  youSvg.setAttribute('height', '20');
   const youArrow = document.createElementNS(SVG_NS, 'path');
   youArrow.setAttribute('d', 'M1.5 1.5 16 9.4l-6.6 1.5-3.1 6.6z');
   youSvg.appendChild(youArrow);
@@ -765,7 +765,7 @@ export function createPresenceEngine({
       const follow = Math.min(1, dt * 26);
       youX += (pointerX - youX) * follow;
       youY += (pointerY - youY) * follow;
-      const clampedYouY = clamp(youY, 8, window.innerHeight - 28);
+      const clampedYouY = clamp(youY, 4, window.innerHeight - 28);
       youCur.style.transform = `translate3d(${(youX + 4).toFixed(1)}px, ${(clampedYouY + 4).toFixed(1)}px, 0)`;
       const yRoom = window.innerWidth - youX - 24 - youCw;
       if (!youFlip && yRoom < 28) {
@@ -776,13 +776,15 @@ export function createPresenceEngine({
         youCur.classList.remove('is-flip');
       }
       const yBottom = window.innerHeight - clampedYouY;
-      const wantFlipY = clampedYouY < 76 || yBottom < 48;
+      let wantFlipY = youFlipY;
+      if (clampedYouY < 84 || yBottom < 48) {
+        wantFlipY = true;
+      } else if (clampedYouY > 108 && yBottom > 72) {
+        wantFlipY = false;
+      }
       if (wantFlipY !== youFlipY) {
         youFlipY = wantFlipY;
         youCur.classList.toggle('is-flip-y', youFlipY);
-      } else if (youFlipY && yBottom > 68) {
-        youFlipY = false;
-        youCur.classList.remove('is-flip-y');
       }
     }
 
