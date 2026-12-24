@@ -112,7 +112,7 @@ export const en: Dictionary = {
     eyebrow: '02 · Selected Work',
     title: 'Selected Work',
     intro:
-      'Six highlights that show how I work: leading system implementations, supporting field operations, managing data, and designing interfaces and visual content.',
+      'Six projects from different stages of my career: hospital system rollouts, technical support, web design, property operations, data administration, and catalog photography.',
     tagsAria: 'Technology',
     cards: [
       {
@@ -178,7 +178,7 @@ export const en: Dictionary = {
         index: '01',
         title: 'SIMRS Implementation & Support',
         description:
-          'Lead large-scale Hospital Management Information System (SIMRS) operations and implementations across regional hospitals, from configuration and developer support to smooth system transitions that never interrupt clinical services.',
+          'Lead large-scale Hospital Management Information System (SIMRS) operations and implementations across regional hospitals, from configuration and developer support to smooth system transitions without interrupting clinical services.',
         tags: ['SIMRS', 'Implementation', 'Developer Support', 'System Transition'],
       },
       {
@@ -215,7 +215,7 @@ export const en: Dictionary = {
     title: 'Skills',
     heading: 'My Skills and Experience',
     summary:
-      'Computer Science background with hands-on experience leading large-scale IT system implementations across regional hospitals, from field operations and workflow design to coordination with hospital leadership.',
+      'A Computer Science background and direct experience leading large-scale IT system implementations across regional hospitals, from field operations and workflow design to coordination with hospital leadership.',
     groups: [
       {
         index: '01',
