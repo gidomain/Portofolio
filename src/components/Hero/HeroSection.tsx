@@ -14,9 +14,9 @@ interface HeroSectionProps {
 }
 
 const GIANT_LETTERS = Array.from(dict.hero.giant);
-const INTRO_CHARS = Array.from(dict.hero.intro);
-const isStrokeLetter = (index: number, total: number): boolean =>
+const isMiddleLetter = (index: number, total: number): boolean =>
   index > 0 && index < total - 1;
+const INTRO_CHARS = Array.from(dict.hero.intro);
 
 export function HeroSection({
   reduced,
@@ -40,12 +40,19 @@ export function HeroSection({
       aria-labelledby="hero-title"
     >
       <div className="vh-stage">
-        <p className="vh-giant" aria-hidden="true">
+        <div className="vh-quantum" aria-hidden="true">
+          <span className="vh-quantum__ring vh-quantum__ring--outer" />
+          <span className="vh-quantum__ring vh-quantum__ring--inner" />
+          <span className="vh-quantum__axis vh-quantum__axis--h" />
+          <span className="vh-quantum__axis vh-quantum__axis--v" />
+        </div>
+
+        <p className="vh-giant vh-giant--back" aria-hidden="true">
           {GIANT_LETTERS.map((letter, index) => (
             <span
-              key={`${letter}-${index}`}
+              key={`back-${letter}-${index}`}
               className={`vh-ch${
-                isStrokeLetter(index, GIANT_LETTERS.length) ? ' is-stroke' : ''
+                isMiddleLetter(index, GIANT_LETTERS.length) ? ' is-stroke' : ' is-ghost'
               }`}
             >
               <span className="vh-ch__in">{letter}</span>
@@ -54,20 +61,35 @@ export function HeroSection({
         </p>
 
         <figure className="vh-portrait">
-          <div className="vh-portrait__inner">
-            <picture>
-              <source srcSet={asset(PORTRAIT.webp)} type="image/webp" />
-              <img
-                src={asset(PORTRAIT.png)}
-                alt={dict.hero.portraitAlt}
-                width={1024}
-                height={1536}
-                fetchPriority="high"
-                decoding="async"
-              />
-            </picture>
+          <div className="vh-portrait__tilt">
+            <div className="vh-portrait__inner">
+              <picture>
+                <source srcSet={asset(PORTRAIT.webp)} type="image/webp" />
+                <img
+                  src={asset(PORTRAIT.png)}
+                  alt={dict.hero.portraitAlt}
+                  width={1024}
+                  height={1536}
+                  fetchPriority="high"
+                  decoding="async"
+                />
+              </picture>
+            </div>
           </div>
         </figure>
+
+        <p className="vh-giant vh-giant--front" aria-hidden="true">
+          {GIANT_LETTERS.map((letter, index) => (
+            <span
+              key={`front-${letter}-${index}`}
+              className={`vh-ch${
+                isMiddleLetter(index, GIANT_LETTERS.length) ? ' is-ghost' : ''
+              }`}
+            >
+              <span className="vh-ch__in">{letter}</span>
+            </span>
+          ))}
+        </p>
 
         <div className="vh-copy">
           <div className="vh-lead">

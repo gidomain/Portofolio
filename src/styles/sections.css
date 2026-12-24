@@ -10,24 +10,36 @@
 }
 
 /* =========================================================
-   Skill marquee band
+   Scroll-velocity reactive marquee band
    ========================================================= */
 
 .marquee {
   position: relative;
   z-index: 2;
-  margin: 40px 0 0;
   padding: 22px 0;
   overflow: hidden;
+}
+
+.marquee--lime {
+  margin: 28px 0 0;
+  border-block: 1px solid var(--border-strong);
   background: var(--accent-surface);
   color: var(--on-accent);
-  transform: rotate(-2deg) scale(1.04);
+  box-shadow: 0 24px 60px -28px var(--shadow-strong);
+  transform: rotate(-2deg) scale(1.045);
+}
+
+.marquee--ink {
+  margin: 64px 0 0;
+  border-block: 1px solid var(--border-subtle);
+  background: var(--bg-elevated);
+  color: var(--text-primary);
 }
 
 .marquee__track {
   display: flex;
   width: max-content;
-  animation: marquee-scroll 32s linear infinite;
+  will-change: transform;
 }
 
 .marquee__group {
@@ -44,28 +56,50 @@
 .marquee__word {
   font-family: var(--f-display);
   font-weight: 800;
-  font-size: clamp(40px, 5vw, 86px);
+  font-size: clamp(40px, 5vw, 88px);
   line-height: 1;
+  letter-spacing: -0.005em;
   text-transform: uppercase;
   white-space: nowrap;
 }
 
-.marquee__star {
-  display: inline-grid;
+.marquee--ink .marquee__word {
+  color: transparent;
+  -webkit-text-stroke: 1.3px var(--stroke-color);
 }
 
-@keyframes marquee-scroll {
-  to {
-    transform: translateX(-50%);
+.marquee--ink .marquee__item:nth-child(2n) .marquee__word {
+  color: var(--text-primary);
+  -webkit-text-stroke: 0;
+}
+
+.marquee__star {
+  display: inline-grid;
+  will-change: transform;
+}
+
+.marquee--ink .marquee__star {
+  color: var(--accent);
+}
+
+@media (max-width: 900px) {
+  .marquee--lime {
+    margin-top: 10px;
+    padding: 16px 0;
+  }
+
+  .marquee__item {
+    gap: 24px;
+    padding-right: 24px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .marquee__track {
-    animation: none;
+  .marquee__track,
+  .marquee__star {
+    transform: none !important;
   }
 }
-
 .section {
   position: relative;
   padding-block: var(--section-py);
