@@ -1,12 +1,10 @@
-@import url('https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,400&display=swap');
-
-/* Self-hosted display + mono fonts (served from public/fonts, no external request) */
+/* Self-hosted fonts (processed by Vite so both MPA entries resolve the same hashed assets) */
 @font-face {
   font-family: 'Big Shoulders';
   font-style: normal;
   font-weight: 100 900;
   font-display: swap;
-  src: url('/fonts/big-shoulders-latin.woff2') format('woff2');
+  src: url('../assets/fonts/big-shoulders-latin.woff2') format('woff2');
 }
 
 @font-face {
@@ -14,44 +12,42 @@
   font-style: normal;
   font-weight: 100 800;
   font-display: swap;
-  src: url('/fonts/jetbrains-mono-latin.woff2') format('woff2');
+  src: url('../assets/fonts/jetbrains-mono-latin.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Poppins';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('../assets/fonts/poppins-400-latin.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Poppins';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('../assets/fonts/poppins-500-latin.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Poppins';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('../assets/fonts/poppins-600-latin.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Poppins';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('../assets/fonts/poppins-700-latin.woff2') format('woff2');
 }
 
 :root {
-  color-scheme: dark;
-
-  /* Surfaces */
-  --bg-ink: #0c0d0b;
-  --bg-elevated: #141512;
-  --bg-card: #181a16;
-  --ink: #0c0d0b;
-  --ink-2: #141512;
-  --ink-3: #1c1d1a;
-  --ink-4: #262823;
-  --bone: #ecebe4;
-
-  /* Lines */
-  --line: rgba(236, 235, 228, 0.12);
-  --line-2: rgba(236, 235, 228, 0.22);
-  --border-subtle: var(--line);
-  --border-strong: var(--line-2);
-
-  /* Type colours */
-  --text-primary: #ecebe4;
-  --text-muted: #a4a39a;
-  --text-dim: #6f6e66;
-  --muted: #a4a39a;
-  --dim: #6f6e66;
-
-  /* Accents (used sparingly) */
-  --accent: #c6f24e;
-  --lime: #c6f24e;
-  --lime-deep: #a9d72c;
-  --coral: #ff6b4a;
-  --sky: #4fb3ff;
-  --amber: #ffc23d;
-  --mint: #3ee0a1;
-
   /* Families */
   --f-display: 'Big Shoulders', 'Arial Narrow', Impact, sans-serif;
   --f-mono: 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace;
@@ -63,9 +59,120 @@
   --gutter: clamp(20px, 3.4vw, 64px);
   --section-py: clamp(72px, 10vw, 128px);
   --header-h: 84px;
-  --hdr: 84px;
   --fs-h2: clamp(48px, 6.4vw, 124px);
   --fs-h3: clamp(24px, 2vw, 34px);
   --fs-lead: clamp(18px, 1.3vw, 22px);
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+:root,
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  --bg-ink: #0c0d0b;
+  --bg-elevated: #141512;
+  --bg-card: #181a16;
+  --bg-hover: #1b1e19;
+
+  --text-primary: #ecebe4;
+  --text-muted: #a4a39a;
+  --text-dim: #949389;
+
+  --accent: #c6f24e;
+  --accent-surface: #c6f24e;
+  --on-accent: #11130e;
+  --accent-surface-hover: #ecebe4;
+  --on-accent-hover: #11130e;
+
+  --border-subtle: rgba(236, 235, 228, 0.12);
+  --border-strong: rgba(236, 235, 228, 0.22);
+  --chip-bg: rgba(236, 235, 228, 0.03);
+
+  --header-bg: linear-gradient(
+    to bottom,
+    rgba(12, 13, 11, 0.72),
+    rgba(12, 13, 11, 0)
+  );
+  --header-bg-scrolled: rgba(12, 13, 11, 0.84);
+  --nav-panel-bg: rgba(16, 17, 14, 0.97);
+  --control-bg: rgba(20, 21, 18, 0.65);
+  --backdrop-bg: rgba(0, 0, 0, 0.55);
+
+  --media-overlay: linear-gradient(
+    to top,
+    rgba(12, 13, 11, 0.55),
+    rgba(12, 13, 11, 0) 48%
+  );
+  --index-badge-bg: rgba(12, 13, 11, 0.74);
+  --row-hover: rgba(24, 26, 22, 0.72);
+  --glow: rgba(198, 242, 78, 0.08);
+  --hero-glow: radial-gradient(
+    60% 55% at 50% 62%,
+    rgba(198, 242, 78, 0.12),
+    transparent 70%
+  );
+  --hero-fade-strong: rgba(12, 13, 11, 0.86);
+  --hero-fade-soft: rgba(12, 13, 11, 0.25);
+  --stroke-color: rgba(236, 235, 228, 0.5);
+
+  --on-color-accent: #11130e;
+  --cursor-stroke: #0c0d0b;
+  --shadow-color: rgba(0, 0, 0, 0.45);
+  --shadow-strong: rgba(0, 0, 0, 0.55);
+}
+
+[data-theme='light'] {
+  color-scheme: light;
+
+  --bg-ink: #f4f1e6;
+  --bg-elevated: #ece8da;
+  --bg-card: #e6e1d1;
+  --bg-hover: #dfd9c7;
+
+  --text-primary: #11130e;
+  --text-muted: #3f4238;
+  --text-dim: #55584c;
+
+  /* Lime (#c6f24e) stays background-only in Light Mode; text/borders use dark olive. */
+  --accent: #3d5a0b;
+  --accent-surface: #c6f24e;
+  --on-accent: #11130e;
+  --accent-surface-hover: #3d5a0b;
+  --on-accent-hover: #f4f1e6;
+
+  --border-subtle: rgba(17, 19, 14, 0.14);
+  --border-strong: rgba(17, 19, 14, 0.28);
+  --chip-bg: rgba(17, 19, 14, 0.04);
+
+  --header-bg: linear-gradient(
+    to bottom,
+    rgba(244, 241, 230, 0.82),
+    rgba(244, 241, 230, 0)
+  );
+  --header-bg-scrolled: rgba(244, 241, 230, 0.9);
+  --nav-panel-bg: rgba(244, 241, 230, 0.97);
+  --control-bg: rgba(236, 232, 218, 0.72);
+  --backdrop-bg: rgba(17, 19, 14, 0.35);
+
+  --media-overlay: linear-gradient(
+    to top,
+    rgba(17, 19, 14, 0.4),
+    rgba(17, 19, 14, 0) 48%
+  );
+  --index-badge-bg: rgba(244, 241, 230, 0.9);
+  --row-hover: rgba(17, 19, 14, 0.05);
+  --glow: rgba(198, 242, 78, 0.32);
+  --hero-glow: radial-gradient(
+    60% 55% at 50% 62%,
+    rgba(198, 242, 78, 0.32),
+    transparent 70%
+  );
+  --hero-fade-strong: rgba(244, 241, 230, 0.9);
+  --hero-fade-soft: rgba(244, 241, 230, 0.3);
+  --stroke-color: rgba(17, 19, 14, 0.42);
+
+  --on-color-accent: #11130e;
+  --cursor-stroke: #0c0d0b;
+  --shadow-color: rgba(17, 19, 14, 0.18);
+  --shadow-strong: rgba(17, 19, 14, 0.28);
 }

@@ -5,7 +5,6 @@ import type {
 } from './types';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
-const NOTE_TEXT = 'coba 2px lebih rapat?';
 const MAX_BUSY = 2;
 const MAX_WANDER_RADIUS = 7;
 const INTRO_TYPE_SPEED = 18; // ms per character (0.018s in the reference)
@@ -108,6 +107,7 @@ export function createPresenceEngine({
   intro,
   crew,
   getScrubProgress,
+  messages,
 }: PresenceEngineConfig): PresenceController {
   const introChars = intro
     ? Array.from(intro.querySelectorAll<HTMLElement>('.vh-char'))
@@ -450,7 +450,7 @@ export function createPresenceEngine({
     if (!isHover) {
       // quick "click": cursor presses without a selection box
       cur.cur.classList.add('is-press');
-      setStatus(cur, 'klik');
+      setStatus(cur, messages.click);
       await wait(230);
       if (myGen !== gen || token !== cur.claimToken || !enabled || destroyed) return;
       cur.cur.classList.remove('is-press');
@@ -475,7 +475,7 @@ export function createPresenceEngine({
     )}px, ${(rect.top - 6).toFixed(1)}px, 0)`;
     cur.box.style.opacity = '1';
     cur.cur.classList.add('is-press');
-    setStatus(cur, 'melihat');
+    setStatus(cur, messages.viewing);
     await wait(rand(220, 600));
     if (myGen !== gen || token !== cur.claimToken || !enabled || destroyed) return;
     cur.cur.classList.remove('is-press');
@@ -601,7 +601,7 @@ export function createPresenceEngine({
     cur.claim = intro;
     cur.at = elementTarget(intro, 0.12, 0.4);
     cur.cur.classList.add('is-press');
-    setStatus(cur, 'mengetik');
+    setStatus(cur, messages.typing);
 
     await wait(550);
     if (myGen !== gen || token !== cur.claimToken || !enabled || destroyed) {
@@ -632,10 +632,10 @@ export function createPresenceEngine({
 
     // hand over to Sari's comment note
     cur.pen = false;
-    setStatus(cur, 'mengomentari');
+    setStatus(cur, messages.commenting);
     cur.claim = null;
 
-    await showNote(cur, NOTE_TEXT, myGen, intro);
+    await showNote(cur, messages.note, myGen, intro);
     if (myGen !== gen || token !== cur.claimToken || !enabled || destroyed) return;
     removeActiveNote();
     releaseCursor(cur);

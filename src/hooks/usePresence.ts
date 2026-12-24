@@ -6,6 +6,7 @@ import {
   type RefObject,
 } from 'react';
 import { CREW, CREW_DEFAULT_ON, CREW_STORAGE_KEY } from '../data/crew';
+import { dict, formatCount } from '../i18n';
 import { createPresenceEngine } from '../motion/presenceEngine';
 import type { PresenceController } from '../motion/types';
 
@@ -64,6 +65,10 @@ export function usePresence({
       intro: introRef.current,
       crew: CREW,
       getScrubProgress: () => scrubRef.current ?? 0,
+      messages: {
+        note: dict.presence.noteText,
+        ...dict.presence.status,
+      },
     });
     engineRef.current = engine;
     return () => {
@@ -103,7 +108,9 @@ export function usePresence({
   const active = enabled && !reduced && supported;
   return {
     enabled: active,
-    label: active ? `${CREW.length} live` : 'Kursor mati',
+    label: active
+      ? formatCount(dict.presence.activeLabel, CREW.length)
+      : dict.presence.inactiveLabel,
     pressed: active,
     disabled: reduced || !supported,
     toggle,

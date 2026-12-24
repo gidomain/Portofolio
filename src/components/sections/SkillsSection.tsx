@@ -1,26 +1,21 @@
-import { skillsContent } from '../../data/portfolio';
+import { dict } from '../../i18n';
+import { SectionHead } from '../SectionHead';
 
 export function SkillsSection() {
+  const skills = dict.skills;
+
   return (
     <section className="section skills" id="skills">
       <div className="container">
-        <div className="section-head" data-reveal>
-          <p className="eyebrow">
-            <span className="eyebrow__marker" aria-hidden="true">
-              //
-            </span>
-            {skillsContent.eyebrow.replace(/^\/\/\s*/, '')}
-          </p>
-          <h2 className="section-title">{skillsContent.title}</h2>
-        </div>
+        <SectionHead eyebrow={skills.eyebrow} title={skills.title} />
 
         <div className="skills-top" data-reveal>
-          <h3 className="skills-heading">{skillsContent.heading}</h3>
-          <p className="skills-summary">{skillsContent.summary}</p>
+          <h3 className="skills-heading">{skills.heading}</h3>
+          <p className="skills-summary">{skills.summary}</p>
         </div>
 
         <div className="skills-grid">
-          {skillsContent.groups.map((group) => (
+          {skills.groups.map((group) => (
             <article className="skill-card" key={group.index} data-reveal>
               <div className="skill-card__head">
                 <span className="skill-card__index" aria-hidden="true">

@@ -1,7 +1,10 @@
 import { useRef } from 'react';
-import { aboutContent, asset, heroContent } from '../../data/portfolio';
+import { dict } from '../../i18n';
+import { PORTRAIT, SOCIAL_LINKS } from '../../data/site';
+import { asset } from '../../lib/paths';
 import { useHeroMotion } from '../../hooks/useHeroMotion';
 import { usePresence } from '../../hooks/usePresence';
+import { ChannelIcon } from '../icons/ChannelIcon';
 import { PresenceLayer } from './PresenceLayer';
 import { PresenceToggle } from './PresenceToggle';
 
@@ -10,8 +13,10 @@ interface HeroSectionProps {
   mobile: boolean;
 }
 
-const GIANT_LETTERS = Array.from(heroContent.giant);
-const INTRO_CHARS = Array.from(heroContent.intro);
+const GIANT_LETTERS = Array.from(dict.hero.giant);
+const INTRO_CHARS = Array.from(dict.hero.intro);
+const isStrokeLetter = (index: number, total: number): boolean =>
+  index > 0 && index < total - 1;
 
 export function HeroSection({ reduced, mobile }: HeroSectionProps) {
   const heroRef = useRef<HTMLElement>(null);
@@ -38,7 +43,7 @@ export function HeroSection({ reduced, mobile }: HeroSectionProps) {
   return (
     <section
       className="vh-hero"
-      id="main"
+      id="hero"
       ref={heroRef}
       aria-labelledby="hero-title"
     >
@@ -48,9 +53,7 @@ export function HeroSection({ reduced, mobile }: HeroSectionProps) {
             <span
               key={`${letter}-${index}`}
               className={`vh-ch${
-                heroContent.isStrokeLetter(index, GIANT_LETTERS.length)
-                  ? ' is-stroke'
-                  : ''
+                isStrokeLetter(index, GIANT_LETTERS.length) ? ' is-stroke' : ''
               }`}
             >
               <span className="vh-ch__in">{letter}</span>
@@ -61,13 +64,10 @@ export function HeroSection({ reduced, mobile }: HeroSectionProps) {
         <figure className="vh-portrait">
           <div className="vh-portrait__inner">
             <picture>
-              <source
-                srcSet={asset(aboutContent.imageWebp)}
-                type="image/webp"
-              />
+              <source srcSet={asset(PORTRAIT.webp)} type="image/webp" />
               <img
-                src={asset(aboutContent.image)}
-                alt="Anugrah Muhammad Ramadhan"
+                src={asset(PORTRAIT.png)}
+                alt={dict.hero.portraitAlt}
                 width={1024}
                 height={1536}
                 fetchPriority="high"
@@ -81,10 +81,10 @@ export function HeroSection({ reduced, mobile }: HeroSectionProps) {
           <div className="vh-lead">
             <p className="vh-label">
               <span className="vh-label__slash">//</span>{' '}
-              {heroContent.label}
+              {dict.hero.label}
             </p>
             <h1 className="vh-title" id="hero-title">
-              {heroContent.titleLines.map((line) => (
+              {dict.hero.titleLines.map((line) => (
                 <span className="vh-line" key={line.text}>
                   <span>
                     {line.highlight ? (
@@ -108,7 +108,7 @@ export function HeroSection({ reduced, mobile }: HeroSectionProps) {
             </p>
 
             <div className="vh-btns">
-              {heroContent.buttons.map((button) => (
+              {dict.hero.buttons.map((button) => (
                 <a
                   key={button.href}
                   href={button.href}
@@ -126,24 +126,27 @@ export function HeroSection({ reduced, mobile }: HeroSectionProps) {
             </div>
 
             <div className="vh-socials">
-              {heroContent.socials.map((social) => (
-                <a
-                  key={social.label}
-                  href={social.href}
-                  target={social.external ? '_blank' : undefined}
-                  rel={social.external ? 'noopener' : undefined}
-                  aria-label={social.label}
-                >
-                  <i className={social.icon} />
-                </a>
-              ))}
+              {dict.hero.socials.map((social) => {
+                const link = SOCIAL_LINKS[social.id];
+                return (
+                  <a
+                    key={social.id}
+                    href={link.href}
+                    target={link.external ? '_blank' : undefined}
+                    rel={link.external ? 'noopener noreferrer' : undefined}
+                    aria-label={social.label}
+                  >
+                    <ChannelIcon name={social.id} />
+                  </a>
+                );
+              })}
             </div>
           </div>
         </div>
 
         <div className="vh-meta">
           <span className="vh-avail">
-            <i aria-hidden="true" /> {heroContent.availability}
+            <i aria-hidden="true" /> {dict.hero.availability}
           </span>
           <span className="vh-meta__right">
             <PresenceToggle
@@ -153,7 +156,7 @@ export function HeroSection({ reduced, mobile }: HeroSectionProps) {
               onToggle={presence.toggle}
             />
             <span className="vh-scroll">
-              {heroContent.scrollLabel}{' '}
+              {dict.hero.scrollLabel}{' '}
               <span aria-hidden="true">&#8595;</span>
             </span>
           </span>

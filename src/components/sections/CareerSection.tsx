@@ -1,27 +1,24 @@
-import { careerContent } from '../../data/portfolio';
+import { dict, formatCount } from '../../i18n';
+import { SectionHead } from '../SectionHead';
 
 export function CareerSection() {
-  const { columns, entries } = careerContent;
+  const career = dict.career;
+  const { columns, entries } = career;
 
   return (
     <section className="section career" id="career">
       <div className="container">
-        <div className="section-head" data-reveal>
-          <p className="eyebrow">
-            <span className="eyebrow__marker" aria-hidden="true">
-              //
-            </span>
-            {careerContent.eyebrow.replace(/^\/\/\s*/, '')}
-          </p>
-          <h2 className="section-title">{careerContent.title}</h2>
-          <p className="section-lead">{careerContent.intro}</p>
-        </div>
+        <SectionHead
+          eyebrow={career.eyebrow}
+          title={career.title}
+          lead={career.intro}
+        />
 
         <div className="career-block" data-reveal>
           <div className="career-block__head">
-            <h3 className="career-block__role">{careerContent.heading}</h3>
+            <h3 className="career-block__title">{career.heading}</h3>
             <span className="career-block__count">
-              {String(entries.length).padStart(2, '0')} Pengalaman
+              {formatCount(career.countLabel, entries.length)}
             </span>
           </div>
 
@@ -37,10 +34,10 @@ export function CareerSection() {
               <li className="career-row" key={entry.index}>
                 <div className="career-row__meta">
                   <span className="career-row__index">{entry.index}</span>
-                  <span className="career-row__region">{entry.period}</span>
+                  <span className="career-row__period">{entry.period}</span>
                 </div>
-                <h3 className="career-row__hospital">{entry.role}</h3>
-                <p className="career-row__role">{entry.company}</p>
+                <h3 className="career-row__role">{entry.role}</h3>
+                <p className="career-row__company">{entry.company}</p>
                 <p className="career-row__scope">{entry.scope}</p>
               </li>
             ))}

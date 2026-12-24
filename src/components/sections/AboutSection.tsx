@@ -1,22 +1,19 @@
 import { Fragment } from 'react';
-import { aboutContent, asset } from '../../data/portfolio';
+import { PORTRAIT } from '../../data/site';
+import { dict } from '../../i18n';
+import { asset } from '../../lib/paths';
+import { SectionHead } from '../SectionHead';
 
 export function AboutSection() {
+  const about = dict.about;
+
   return (
     <section className="section about" id="about">
       <div className="container">
-        <div className="section-head" data-reveal>
-          <p className="eyebrow">
-            <span className="eyebrow__marker" aria-hidden="true">
-              //
-            </span>
-            {aboutContent.eyebrow.replace(/^\/\/\s*/, '')}
-          </p>
-          <h2 className="section-title">{aboutContent.title}</h2>
-        </div>
+        <SectionHead eyebrow={about.eyebrow} title={about.title} />
 
         <p className="about-statement">
-          {aboutContent.statement.map((segment, index) => (
+          {about.statement.map((segment, index) => (
             <Fragment key={index}>
               {segment.accent ? (
                 <span className="is-accent">{segment.text}</span>
@@ -32,13 +29,10 @@ export function AboutSection() {
             <div className="about-figure__frame">
               <div className="about-figure__media">
                 <picture>
-                  <source
-                    srcSet={asset(aboutContent.imageWebp)}
-                    type="image/webp"
-                  />
+                  <source srcSet={asset(PORTRAIT.webp)} type="image/webp" />
                   <img
-                    src={asset(aboutContent.image)}
-                    alt="Anugrah Muhammad Ramadhan"
+                    src={asset(PORTRAIT.png)}
+                    alt={about.portraitAlt}
                     width={1024}
                     height={1536}
                     loading="lazy"
@@ -48,15 +42,15 @@ export function AboutSection() {
               </div>
             </div>
             <figcaption className="about-figure__caption">
-              {aboutContent.portraitCaption}
+              {about.portraitCaption}
             </figcaption>
           </figure>
 
           <div className="about-body" data-reveal="fade-left">
-            <p className="about-body__label">{aboutContent.bioTitle}</p>
+            <p className="about-body__label">{about.bioTitle}</p>
 
             <ol className="about-bio">
-              {aboutContent.bio.map((point) => (
+              {about.bio.map((point) => (
                 <li className="about-bio__item" key={point.index}>
                   <span className="about-bio__index" aria-hidden="true">
                     {point.index}
@@ -67,7 +61,7 @@ export function AboutSection() {
             </ol>
 
             <dl className="about-facts">
-              {aboutContent.facts.map((fact) => (
+              {about.facts.map((fact) => (
                 <div className="about-fact" key={fact.label}>
                   <dt>{fact.label}</dt>
                   <dd>{fact.value}</dd>

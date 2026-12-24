@@ -30,6 +30,13 @@ export interface PresenceEngineConfig {
   crew: readonly CrewPerson[];
   /** Shared scrub progress so cursor boxes never stick to faded hero copy. */
   getScrubProgress: () => number;
+  messages: {
+    note: string;
+    click: string;
+    viewing: string;
+    typing: string;
+    commenting: string;
+  };
 }
 
 export interface PresenceController {

@@ -1,19 +1,19 @@
-import { contactContent } from '../../data/portfolio';
+import { CONTACT_LINKS } from '../../data/site';
+import { dict, formatCount } from '../../i18n';
+import { ChannelIcon } from '../icons/ChannelIcon';
+import { Eyebrow } from '../SectionHead';
 
 export function ContactSection() {
+  const contact = dict.contact;
+
   return (
     <section className="section section--contact contact" id="contact">
       <div className="container">
         <div className="contact-cta" data-reveal>
-          <p className="eyebrow">
-            <span className="eyebrow__marker" aria-hidden="true">
-              //
-            </span>
-            {contactContent.eyebrow.replace(/^\/\/\s*/, '')}
-          </p>
+          <Eyebrow>{contact.eyebrow}</Eyebrow>
 
           <h2 className="contact-headline">
-            {contactContent.headline.map((line) => (
+            {contact.headline.map((line) => (
               <span
                 key={line.text}
                 className={`contact-headline__line${
@@ -25,25 +25,27 @@ export function ContactSection() {
             ))}
           </h2>
 
-          <p className="contact-intro">{contactContent.intro}</p>
+          <p className="contact-intro">{contact.intro}</p>
 
           <div className="contact-actions">
             <a
               className="cta-btn cta-btn--primary"
-              href={contactContent.primaryCta.href}
+              href={contact.primaryCta.href}
             >
-              {contactContent.primaryCta.label}
+              {contact.primaryCta.label}
               <span className="cta-btn__icon" aria-hidden="true">
                 &#8599;
               </span>
             </a>
             <a
               className="cta-btn cta-btn--ghost"
-              href={contactContent.secondaryCta.href}
-              target="_blank"
-              rel="noopener noreferrer"
+              href={contact.secondaryCta.href}
+              target={contact.secondaryCta.external ? '_blank' : undefined}
+              rel={
+                contact.secondaryCta.external ? 'noopener noreferrer' : undefined
+              }
             >
-              {contactContent.secondaryCta.label}
+              {contact.secondaryCta.label}
               <span className="cta-btn__icon" aria-hidden="true">
                 &#8599;
               </span>
@@ -53,20 +55,21 @@ export function ContactSection() {
 
         <div className="contact-info">
           <div className="contact-info__head">
-            <h3 className="contact-info__title">{contactContent.infoTitle}</h3>
+            <h3 className="contact-info__title">{contact.infoTitle}</h3>
             <span className="contact-info__count">
-              {String(contactContent.cards.length).padStart(2, '0')} Kanal
+              {formatCount(contact.countLabel, contact.cards.length)}
             </span>
           </div>
 
           <ul className="contact-grid">
-            {contactContent.cards.map((card) => {
-              const value = card.href ? (
+            {contact.cards.map((card) => {
+              const link = CONTACT_LINKS[card.id];
+              const value = link.href ? (
                 <a
                   className="contact-card__value"
-                  href={card.href}
-                  target={card.external ? '_blank' : undefined}
-                  rel={card.external ? 'noopener noreferrer' : undefined}
+                  href={link.href}
+                  target={link.external ? '_blank' : undefined}
+                  rel={link.external ? 'noopener noreferrer' : undefined}
                 >
                   {card.value}
                 </a>
@@ -75,9 +78,9 @@ export function ContactSection() {
               );
 
               return (
-                <li className="contact-card" key={card.label}>
+                <li className="contact-card" key={card.id}>
                   <span className="contact-card__icon" aria-hidden="true">
-                    <i className={card.icon} />
+                    <ChannelIcon name={card.id} />
                   </span>
                   <div className="contact-card__body">
                     <span className="contact-card__label">{card.label}</span>

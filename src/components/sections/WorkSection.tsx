@@ -1,24 +1,24 @@
-import { asset, workContent } from '../../data/portfolio';
+import { WORK_IMAGES } from '../../data/site';
+import { dict } from '../../i18n';
+import { asset } from '../../lib/paths';
+import { SectionHead } from '../SectionHead';
 
 export function WorkSection() {
+  const work = dict.work;
+
   return (
     <section className="section work" id="work">
       <div className="container">
-        <div className="section-head" data-reveal>
-          <p className="eyebrow">
-            <span className="eyebrow__marker" aria-hidden="true">
-              //
-            </span>
-            {workContent.eyebrow.replace(/^\/\/\s*/, '')}
-          </p>
-          <h2 className="section-title">{workContent.title}</h2>
-          <p className="section-lead">{workContent.intro}</p>
-        </div>
+        <SectionHead
+          eyebrow={work.eyebrow}
+          title={work.title}
+          lead={work.intro}
+        />
 
         <div className="work-grid">
-          {workContent.cards.map((card) => (
+          {work.cards.map((card) => (
             <article
-              key={card.image}
+              key={card.id}
               className={`work-card${
                 card.featured ? ' work-card--featured' : ''
               }${card.wide ? ' work-card--wide' : ''}`}
@@ -27,7 +27,7 @@ export function WorkSection() {
               <div className="work-card__media">
                 <span className="work-card__index">{card.index}</span>
                 <img
-                  src={asset(card.image)}
+                  src={asset(WORK_IMAGES[card.id])}
                   alt={card.alt}
                   width={800}
                   height={600}
@@ -40,7 +40,7 @@ export function WorkSection() {
                   <h3 className="work-card__title">{card.title}</h3>
                   <span className="work-card__category">{card.category}</span>
                 </div>
-                <ul className="work-card__tags" aria-label="Teknologi">
+                <ul className="work-card__tags" aria-label={work.tagsAria}>
                   {card.stack.map((tag) => (
                     <li className="tag" key={tag}>
                       {tag}

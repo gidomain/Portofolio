@@ -11,6 +11,7 @@ import { ContactSection } from './components/sections/ContactSection';
 import { Footer } from './components/sections/Footer';
 import { useMediaFlags } from './hooks/useMediaFlags';
 import { useScrollReveal } from './hooks/useScrollReveal';
+import { dict } from './i18n';
 import './styles/tokens.css';
 import './styles/base.css';
 import './styles/hero-presence.css';
@@ -25,8 +26,11 @@ export default function App() {
 
   return (
     <>
+      <a className="skip-link" href="#content">
+        {dict.ui.skipToContent}
+      </a>
       <Header />
-      <main ref={contentRef}>
+      <main id="content" ref={contentRef}>
         <HeroSection reduced={reduced} mobile={mobile} />
         <Marquee />
         <AboutSection />

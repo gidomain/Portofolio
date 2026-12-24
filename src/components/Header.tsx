@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { heroContent, navLinks } from '../data/portfolio';
+import { dict } from '../i18n';
 
 export function Header() {
   const [open, setOpen] = useState(false);
@@ -37,20 +37,20 @@ export function Header() {
     <>
       <header className="site-header" ref={headerRef}>
         <div className="container site-header__inner">
-          <a href="#main" className="brand" onClick={close}>
-            {heroContent.brand}
+          <a href="#hero" className="brand" onClick={close}>
+            {dict.hero.brand}
             <span className="brand__dot" aria-hidden="true" />
           </a>
 
           <nav
             id="site-nav"
             className={`site-nav${open ? ' is-open' : ''}`}
-            aria-label="Navigasi utama"
+            aria-label={dict.ui.mainNavLabel}
           >
-            {navLinks.map((link, index) => (
+            {dict.nav.map((link, index) => (
               <a
-                key={link.href}
-                href={link.href}
+                key={link.id}
+                href={`#${link.id}`}
                 className="site-nav__link"
                 onClick={close}
               >
@@ -65,7 +65,7 @@ export function Header() {
           <button
             type="button"
             className="menu-toggle"
-            aria-label={open ? 'Tutup menu' : 'Buka menu'}
+            aria-label={open ? dict.ui.menuClose : dict.ui.menuOpen}
             aria-expanded={open}
             aria-controls="site-nav"
             onClick={() => setOpen((value) => !value)}
@@ -76,6 +76,7 @@ export function Header() {
               viewBox="0 0 18 18"
               fill="none"
               aria-hidden="true"
+              focusable="false"
             >
               {open ? (
                 <>

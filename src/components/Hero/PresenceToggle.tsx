@@ -1,4 +1,5 @@
 import { CREW } from '../../data/crew';
+import { dict } from '../../i18n';
 
 interface PresenceToggleProps {
   label: string;
@@ -7,12 +8,17 @@ interface PresenceToggleProps {
   onToggle: () => void;
 }
 
+const VISIBLE_FACES = 4;
+
 export function PresenceToggle({
   label,
   pressed,
   disabled,
   onToggle,
 }: PresenceToggleProps) {
+  const visibleCrew = CREW.slice(0, VISIBLE_FACES);
+  const remaining = CREW.length - visibleCrew.length;
+
   return (
     <button
       type="button"
@@ -21,15 +27,17 @@ export function PresenceToggle({
       aria-pressed={pressed}
       disabled={disabled}
       onClick={onToggle}
-      title={pressed ? 'Sembunyikan kursor live' : 'Tampilkan kursor live'}
+      title={pressed ? dict.presence.hideTitle : dict.presence.showTitle}
     >
       <span className="vh-crew__faces" aria-hidden="true">
-        {CREW.slice(0, 4).map((person) => (
+        {visibleCrew.map((person) => (
           <span key={person.id} style={{ background: person.color }}>
             {person.name[0]}
           </span>
         ))}
-        <span className="vh-crew__more">+2</span>
+        {remaining > 0 ? (
+          <span className="vh-crew__more">+{remaining}</span>
+        ) : null}
       </span>
       <span className="vh-crew__text">
         <span className="vh-crew__live" aria-hidden="true" />
