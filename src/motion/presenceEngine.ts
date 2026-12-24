@@ -1364,7 +1364,10 @@ export function createPresenceEngine({
       pointerX = -9999;
       pointerY = -9999;
       youVisible = false;
-      youCur.classList.remove('is-visible');
+      youCur.classList.remove('is-visible', 'is-flip');
+    document.body.classList.remove('has-you-cursor');
+      youFlip = false;
+      document.body.classList.remove('has-you-cursor');
     };
     window.addEventListener('pointermove', pointerListener, { passive: true });
     window.addEventListener('blur', pointerLeaveListener);
