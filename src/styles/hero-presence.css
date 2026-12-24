@@ -1070,31 +1070,7 @@
     cursor: none !important;
   }
 }
-/* Sync .pcur--you arrow & chip scale with collaborator cursors */
-.pcur--you svg {
-  width: var(--cur-size, 18px);
-  height: var(--cur-size, 18px);
-  transform: none;
-}
 
-.pcur--you .pcur__chip {
-  top: 15px;
-  left: 11px;
-  padding: 4px 9px;
-  font-size: 11px;
-  line-height: 1.1;
-  transform: none;
-}
-
-.pcur--you.is-flip .pcur__chip {
-  left: auto;
-  right: 8px;
-}
-
-.pcur--you.is-flip-y .pcur__chip {
-  top: auto;
-  bottom: 16px;
-}
 /* Guard: hide stray horizontal crosshair/rule above portrait if present */
 .vh-quantum__axis--h,
 .vh-quantum__axis--v,

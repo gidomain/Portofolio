@@ -765,7 +765,8 @@ export function createPresenceEngine({
       const follow = Math.min(1, dt * 26);
       youX += (pointerX - youX) * follow;
       youY += (pointerY - youY) * follow;
-      youCur.style.transform = `translate3d(${(youX + 4).toFixed(1)}px, ${(youY + 4).toFixed(1)}px, 0)`;
+      const clampedYouY = clamp(youY, 8, window.innerHeight - 28);
+      youCur.style.transform = `translate3d(${(youX + 4).toFixed(1)}px, ${(clampedYouY + 4).toFixed(1)}px, 0)`;
       const yRoom = window.innerWidth - youX - 24 - youCw;
       if (!youFlip && yRoom < 28) {
         youFlip = true;
@@ -774,15 +775,11 @@ export function createPresenceEngine({
         youFlip = false;
         youCur.classList.remove('is-flip');
       }
-      if (youY < 76) {
-        youCur.classList.add('is-flip-y');
-      } else {
-        youCur.classList.remove('is-flip-y');
-      }
-      const yBottom = window.innerHeight - youY;
-      if (!youFlipY && yBottom < 48) {
-        youFlipY = true;
-        youCur.classList.add('is-flip-y');
+      const yBottom = window.innerHeight - clampedYouY;
+      const wantFlipY = clampedYouY < 76 || yBottom < 48;
+      if (wantFlipY !== youFlipY) {
+        youFlipY = wantFlipY;
+        youCur.classList.toggle('is-flip-y', youFlipY);
       } else if (youFlipY && yBottom > 68) {
         youFlipY = false;
         youCur.classList.remove('is-flip-y');
@@ -1372,7 +1369,6 @@ export function createPresenceEngine({
       youCur.classList.remove('is-visible', 'is-flip');
     document.body.classList.remove('has-you-cursor');
       youFlip = false;
-      document.body.classList.remove('has-you-cursor');
     };
     window.addEventListener('pointermove', pointerListener, { passive: true });
     window.addEventListener('blur', pointerLeaveListener);
