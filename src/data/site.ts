@@ -22,8 +22,13 @@ export const CONTACT_LINKS: Record<
 };
 
 export const PORTRAIT = {
-  png: 'images/bacio.png',
-  webp: 'images/bacio.webp',
+  png: 'images/gidomain-temp.png',
+  webp: 'images/gidomain-temp.png',
+} as const;
+
+export const PORTRAIT_GOJO = {
+  png: 'images/gojo-temp.png',
+  webp: 'images/gojo-temp.png',
 } as const;
 
 export const WORK_IMAGES: Record<WorkId, string> = {

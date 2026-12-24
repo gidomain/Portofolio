@@ -246,6 +246,36 @@
   object-fit: cover;
   object-position: 50% 22%;
   filter: contrast(1.06) saturate(0.88);
+  transition: opacity 0.35s var(--ease), transform 0.45s var(--ease), filter 0.35s ease;
+}
+
+.vh-portrait__gojo {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+  mix-blend-mode: screen;
+  background: radial-gradient(
+    220px circle at var(--gx, 50%) var(--gy, 35%),
+    rgba(198, 242, 78, 0.28),
+    rgba(96, 165, 250, 0.22) 48%,
+    transparent 74%
+  );
+  transition: opacity 0.28s ease;
+}
+
+.vh-portrait[data-gojo="active"] .vh-portrait__gojo {
+  opacity: 1;
+}
+
+.vh-portrait[data-gojo="active"] .vh-portrait__inner img {
+  filter: contrast(1.12) saturate(1.18) hue-rotate(12deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vh-portrait__gojo {
+    display: none;
+  }
 }
 
 /* ---------- foreground copy & CTAs ---------- */

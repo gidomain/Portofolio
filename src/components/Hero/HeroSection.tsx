@@ -1,4 +1,9 @@
-import type { RefObject } from 'react';
+import {
+  useCallback,
+  useRef,
+  type PointerEvent as ReactPointerEvent,
+  type RefObject,
+} from 'react';
 import { dict } from '../../i18n';
 import { PORTRAIT, SOCIAL_LINKS } from '../../data/site';
 import { asset } from '../../lib/paths';
@@ -25,6 +30,32 @@ export function HeroSection({
   scrubRef,
   presenceTyping,
 }: HeroSectionProps) {
+  const portraitRef = useRef<HTMLElement | null>(null);
+
+  const handlePortraitMove = useCallback(
+    (e: ReactPointerEvent<HTMLElement>) => {
+      if (reduced || (e.pointerType !== 'mouse' && e.pointerType !== 'pen')) {
+        return;
+      }
+      const el = portraitRef.current;
+      if (!el) return;
+      const r = el.getBoundingClientRect();
+      if (!r.width || !r.height) return;
+      const x = Math.min(100, Math.max(0, ((e.clientX - r.left) / r.width) * 100));
+      const y = Math.min(100, Math.max(0, ((e.clientY - r.top) / r.height) * 100));
+      el.style.setProperty('--gx', `${x.toFixed(1)}%`);
+      el.style.setProperty('--gy', `${y.toFixed(1)}%`);
+      const inEyeHotspot = y >= 12 && y <= 42 && x >= 25 && x <= 75;
+      el.dataset.gojo = inEyeHotspot ? 'active' : 'idle';
+    },
+    [reduced]
+  );
+
+  const handlePortraitLeave = useCallback(() => {
+    const el = portraitRef.current;
+    if (el) el.dataset.gojo = 'idle';
+  }, []);
+
   useHeroMotion({
     heroRef,
     scrubRef,
@@ -60,7 +91,13 @@ export function HeroSection({
           ))}
         </p>
 
-        <figure className="vh-portrait">
+        <figure
+          className="vh-portrait"
+          ref={portraitRef}
+          data-gojo="idle"
+          onPointerMove={handlePortraitMove}
+          onPointerLeave={handlePortraitLeave}
+        >
           <div className="vh-portrait__tilt">
             <div className="vh-portrait__inner">
               <picture>
@@ -74,6 +111,7 @@ export function HeroSection({
                   decoding="async"
                 />
               </picture>
+              <span className="vh-portrait__gojo" aria-hidden="true" />
             </div>
           </div>
         </figure>
