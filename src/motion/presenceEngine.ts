@@ -675,15 +675,26 @@ export function createPresenceEngine({
 
   function refreshScrollLayout(): void {
     cachedScrollY = window.scrollY;
-    for (const stroke of activeStrokes) {
+    const vh = window.innerHeight;
+    for (let i = activeStrokes.length - 1; i >= 0; i--) {
+      const stroke = activeStrokes[i]!;
       const dy = stroke.baseScrollY - cachedScrollY;
+      if (Math.abs(dy) > vh * 0.9) {
+        removeStroke(stroke);
+        continue;
+      }
       stroke.group.setAttribute('transform', `translate(0 ${dy.toFixed(1)})`);
     }
-    for (const note of activeNotes) {
+    for (let i = activeNotes.length - 1; i >= 0; i--) {
+      const note = activeNotes[i]!;
       const dy = note.baseScrollY - cachedScrollY;
-      note.el.style.top = `${(note.baseTop + dy).toFixed(1)}px`;
-    }
-    for (const cur of cursors) {
+      const topPx = note.baseTop + dy;
+      if (topPx < -note.height - 24 || topPx > vh + 24) {
+        removeNoteEntry(note);
+        continue;
+      }
+      note.el.style.top = `${topPx.toFixed(1)}px`;
+    }    for (const cur of cursors) {
       if (cur.at && cur.at.kind === 'el' && cur.at.el.isConnected) {
         cur.at.rect = rectOf(cur.at.el);
       }
@@ -1344,7 +1355,7 @@ export function createPresenceEngine({
           youY = pointerY;
           youVisible = true;
           youCur.style.transform = `translate3d(${(youX + 4).toFixed(1)}px, ${(youY + 4).toFixed(1)}px, 0)`;
-          youCur.classList.add('is-visible');
+          youCur.classList.add('is-visible'); document.body.classList.add('has-you-cursor');
           measureYouChip();
         }
       }
@@ -1356,7 +1367,7 @@ export function createPresenceEngine({
       youCur.classList.remove('is-visible');
     };
     window.addEventListener('pointermove', pointerListener, { passive: true });
-    document.addEventListener('pointerleave', pointerLeaveListener);
+    window.addEventListener('blur', pointerLeaveListener);
   }
 
   function detachListeners(): void {
@@ -1374,13 +1385,13 @@ export function createPresenceEngine({
       pointerListener = null;
     }
     if (pointerLeaveListener) {
-      document.removeEventListener('pointerleave', pointerLeaveListener);
+      window.removeEventListener('blur', pointerLeaveListener);
       pointerLeaveListener = null;
     }
     pointerX = -9999;
     pointerY = -9999;
     youVisible = false;
-    youCur.classList.remove('is-visible', 'is-flip', 'is-flip-y');
+    youCur.classList.remove('is-visible', 'is-flip', 'is-flip-y'); document.body.classList.remove('has-you-cursor');
     youFlip = false;
     youFlipY = false;
   }
