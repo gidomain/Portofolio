@@ -8,7 +8,9 @@ import type {
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const MAX_BUSY = 2;
 const MAX_WANDER_RADIUS = 7;
-const INTRO_TYPE_SPEED = 18; // ms per character (0.018s in the reference)
+const POINTER_REPEL_RADIUS = 115;
+const POINTER_REPEL_FORCE = 26;
+const INTRO_TYPE_SPEED = 18; // ms per character
 const AMBIENT_SELECTOR = [
   '.vh-title',
   '.vh-intro',
@@ -79,7 +81,7 @@ function rectOf(el: Element): CachedRect {
 function visibleRect(rect: CachedRect): boolean {
   return (
     rect.width > 8 &&
-    rect.top > window.innerHeight * 0.1 &&
+    rect.top > window.innerHeight * 0.12 &&
     rect.bottom < window.innerHeight * 0.9 &&
     rect.right > 0 &&
     rect.left < window.innerWidth &&
@@ -100,17 +102,18 @@ function makeEl<K extends keyof HTMLElementTagNameMap>(
 }
 
 /**
- * Live collaborator cursors: imperative DOM + rAF physics.
+ * Live collaborator cursors across the full page: imperative DOM + rAF physics.
  * Reads layout only on retarget / claim / viewport changes, never in the rAF loop.
  */
 export function createPresenceEngine({
   container,
   intro,
-  hero,
+  hero: _hero,
   crew,
   getScrubProgress,
   messages,
 }: PresenceEngineConfig): PresenceController {
+  void _hero;
   const introChars = intro
     ? Array.from(intro.querySelectorAll<HTMLElement>('.vh-char'))
     : [];
@@ -127,14 +130,16 @@ export function createPresenceEngine({
   let introDone = false;
   let activeNote: HTMLDivElement | null = null;
   let pageVisible = true;
-  let heroVisible = true;
+  let pointerX = -9999;
+  let pointerY = -9999;
   let unsubscribeScroll: (() => void) | null = null;
-  let heroObserver: IntersectionObserver | null = null;
   let visibilityListener: (() => void) | null = null;
+  let pointerListener: ((event: PointerEvent) => void) | null = null;
+  let pointerLeaveListener: (() => void) | null = null;
 
   container.style.display = 'none';
 
-  /* ---- build overlay nodes once ------------------------------------ */
+  /* ---- build overlay nodes once (DOM API only) ------------------- */
   for (const person of crew) {
     const box = makeEl('div', 'pbox', container);
     box.style.setProperty('--c', person.color);
@@ -182,7 +187,7 @@ export function createPresenceEngine({
       rest: 0,
       wander: 0,
       seed: cursors.length * 17.3,
-      cw: -1,
+      cw: 72,
       flip: false,
       claimToken: 0,
     };
@@ -223,14 +228,16 @@ export function createPresenceEngine({
     for (const span of introChars) span.style.opacity = '1';
   }
 
+  function measureChipWidth(cur: CursorState): void {
+    if (enabled && !destroyed && cur.chip.isConnected) {
+      cur.cw = Math.max(48, cur.chip.getBoundingClientRect().width);
+    }
+  }
+
   function setStatus(cur: CursorState, text: string): void {
     cur.status.textContent = text;
     // Width is measured here on text changes, never inside the rAF tick.
-    if (enabled && !destroyed && cur.chip.isConnected) {
-      cur.cw = cur.chip.getBoundingClientRect().width;
-    } else {
-      cur.cw = 0;
-    }
+    measureChipWidth(cur);
   }
 
   function pointFromAt(at: CursorTarget | null): [number, number] | null {
@@ -252,14 +259,14 @@ export function createPresenceEngine({
     return [r.left + r.width * at.fx, r.top + r.height * at.fy];
   }
 
-  // Edge-biased random point that stays away from other cursors and text.
+  // Edge-biased random point that stays clear of the top navbar, other cursors, and text.
   function randomPoint(): { fx: number; fy: number } {
     let best = { fx: 0.1, fy: 0.5 };
     let bestScore = -Infinity;
     for (let n = 0; n < 8; n++) {
       let fx = Math.random() < 0.5 ? rand(0.03, 0.17) : rand(0.83, 0.96);
       fx = Math.min(fx, 1 - 96 / window.innerWidth);
-      const fy = rand(0.18, 0.86);
+      const fy = rand(0.2, 0.86);
       const px = fx * window.innerWidth;
       const py = fy * window.innerHeight;
       let score = Infinity;
@@ -271,7 +278,7 @@ export function createPresenceEngine({
       if (
         under &&
         under.closest(
-          'h1, h2, h3, p, a, button, input, textarea, label, blockquote'
+          'header, h1, h2, h3, p, a, button, input, textarea, label, blockquote'
         )
       ) {
         score *= 0.25;
@@ -290,9 +297,7 @@ export function createPresenceEngine({
       document.querySelectorAll<HTMLElement>(AMBIENT_SELECTOR)
     ).filter(
       (node) =>
-        !node.closest('.presence') &&
-        !node.closest('[inert]') &&
-        // hero copy fades out during the scroll scrub, so never target it
+        !node.closest('.presence, .site-header, .nav-orb, [inert]') &&
         !(scrubP > 0.08 && node.closest('.vh-copy, .vh-meta')) &&
         visibleRect(rectOf(node))
     );
@@ -337,8 +342,7 @@ export function createPresenceEngine({
     note.remove();
   }
 
-  // Scroll / resize are the only moments cached element rects can move.
-  function refreshLayout(): void {
+  function refreshScrollLayout(): void {
     for (const cur of cursors) {
       if (cur.at && cur.at.kind === 'el' && cur.at.el.isConnected) {
         cur.at.rect = rectOf(cur.at.el);
@@ -347,14 +351,17 @@ export function createPresenceEngine({
         if (!cur.boxOn.isConnected) clearBox(cur);
         else cur.boxRect = rectOf(cur.boxOn);
       }
-      cur.cw = -1;
     }
   }
 
-  // shortcut: rAF pauses when the page or hero is hidden; cursor state is
-  // re-synced on resume. Revisit if offscreen projection is ever needed.
+  function refreshResizeLayout(): void {
+    refreshScrollLayout();
+    for (const cur of cursors) measureChipWidth(cur);
+  }
+
+  // shortcut: rAF stays active across all page sections (matching venn) and pauses on document.hidden; revisit if a battery-saver toggle is added.
   function canAnimate(): boolean {
-    return enabled && !destroyed && pageVisible && heroVisible;
+    return enabled && !destroyed && pageVisible;
   }
 
   function startLoop(): void {
@@ -401,8 +408,21 @@ export function createPresenceEngine({
         point = pointFromAt(cur.at) ?? [0, 0];
       }
       const wobble = cur.busy ? 0 : MAX_WANDER_RADIUS;
-      const tx = point[0] + Math.sin(time * 0.8 + cur.seed) * wobble;
-      const ty = point[1] + Math.cos(time * 0.6 + cur.seed) * wobble;
+      let tx = point[0] + Math.sin(time * 0.8 + cur.seed) * wobble;
+      let ty = point[1] + Math.cos(time * 0.6 + cur.seed) * wobble;
+
+      // Subtle proximity drift so idle collaborators gently give space to the visitor's pointer.
+      if (!cur.busy && pointerX > -1000) {
+        const dx = cur.x - pointerX;
+        const dy = cur.y - pointerY;
+        const dist = Math.hypot(dx, dy);
+        if (dist > 1 && dist < POINTER_REPEL_RADIUS) {
+          const push = (1 - dist / POINTER_REPEL_RADIUS) * POINTER_REPEL_FORCE;
+          tx += (dx / dist) * push;
+          ty += (dy / dist) * push;
+        }
+      }
+
       const stiff = cur.pen ? 260 : 38;
       const damp = cur.pen ? 31 : 10.5;
       cur.vx += ((tx - cur.x) * stiff - cur.vx * damp) * dt;
@@ -414,7 +434,7 @@ export function createPresenceEngine({
         1
       )}px, 0) rotate(${rotation.toFixed(2)}deg)`;
 
-      // flip name chip when close to the right edge (cw measured outside tick)
+      // Flip name chip when close to the right edge (cw measured outside tick).
       const room = window.innerWidth - cur.x - 13 - cur.cw;
       if (!cur.flip && room < 8) {
         cur.flip = true;
@@ -424,7 +444,6 @@ export function createPresenceEngine({
         cur.cur.classList.remove('is-flip');
       }
 
-      // keep the selection box glued to its element (cached rect only)
       if (cur.boxOn) {
         if (!cur.boxOn.isConnected) {
           clearBox(cur);
@@ -443,7 +462,6 @@ export function createPresenceEngine({
         }
       }
 
-      // idle wander timeout
       if (!cur.busy && time > cur.wander) {
         const pt = randomPoint();
         cur.at = freeTarget(pt.fx, pt.fy);
@@ -478,13 +496,12 @@ export function createPresenceEngine({
     cur.busy = true;
     cur.claim = target;
     cur.at = elementTarget(target, rand(0.3, 0.7), rand(0.35, 0.65));
-    const isHover = Math.random() < 0.62;
+    const isHover = Math.random() < 0.65;
 
     await wait(rand(620, 820));
     if (myGen !== gen || token !== cur.claimToken || !enabled || destroyed) return;
 
     if (!isHover) {
-      // quick "click": cursor presses without a selection box
       cur.cur.classList.add('is-press');
       setStatus(cur, messages.click);
       await wait(230);
@@ -524,7 +541,7 @@ export function createPresenceEngine({
     releaseCursor(cur);
   }
 
-  /* ---- intro typing + one comment note ----------------------------- */
+  /* ---- intro typing + comment note --------------------------------- */
   async function showNote(
     cur: CursorState,
     text: string,
@@ -541,7 +558,6 @@ export function createPresenceEngine({
     note.append(avatar, body, caret);
     avatar.textContent = cur.name[0] ?? '';
 
-    // measure at full (wrapped) text width, then clear for the typewriter
     body.textContent = text;
     note.style.visibility = 'hidden';
     note.style.left = '0px';
@@ -556,7 +572,6 @@ export function createPresenceEngine({
     let origin = '0 0';
     const anchor = anchorEl.getBoundingClientRect();
     if (anchor.width) {
-      // pop the bubble above-right of the paragraph it comments on
       nx = anchor.right - w;
       ny = anchor.top - h - 12;
       origin = '100% 100%';
@@ -567,7 +582,7 @@ export function createPresenceEngine({
       if (ny + h > window.innerHeight - 56) ny = cur.y - h - 18;
     }
     note.style.left = `${clamp(nx, 12, window.innerWidth - w - 12)}px`;
-    note.style.top = `${clamp(ny, 12, window.innerHeight - h - 12)}px`;
+    note.style.top = `${clamp(ny, 88, window.innerHeight - h - 12)}px`;
     note.style.transformOrigin = origin;
     note.style.visibility = '';
     activeNote = note;
@@ -594,7 +609,6 @@ export function createPresenceEngine({
     if (myGen !== gen || !enabled || destroyed) return;
     note.classList.add('is-sent');
     cur.cur.classList.remove('is-press');
-    // let the other cursors start interacting while the note stays up
     introDone = true;
     nextClaim = time + rand(0.4, 0.9);
     await wait(2600);
@@ -625,7 +639,7 @@ export function createPresenceEngine({
       return;
     }
     const cur =
-      cursors.find((c) => c.id === 'sari') ?? cursors.find((c) => !c.busy);
+      cursors.find((c) => c.id === 'rafi') ?? cursors.find((c) => !c.busy);
     if (!cur) {
       revealIntroChars();
       introDone = true;
@@ -667,7 +681,6 @@ export function createPresenceEngine({
       return;
     }
 
-    // hand over to Sari's comment note
     cur.pen = false;
     setStatus(cur, messages.commenting);
     cur.claim = null;
@@ -688,21 +701,24 @@ export function createPresenceEngine({
 
   function attachListeners(): void {
     if (visibilityListener) return;
-    if (!unsubscribeScroll) unsubscribeScroll = subscribeScroll(refreshLayout);
-    window.addEventListener('resize', refreshLayout);
+    if (!unsubscribeScroll) unsubscribeScroll = subscribeScroll(refreshScrollLayout);
+    window.addEventListener('resize', refreshResizeLayout);
     document.addEventListener('visibilitychange', onVisibilityChange);
     visibilityListener = onVisibilityChange;
     pageVisible = !document.hidden;
-    heroVisible = true;
-    const heroEl = hero ?? intro?.closest<HTMLElement>('.vh-hero') ?? null;
-    if (heroEl && typeof IntersectionObserver !== 'undefined') {
-      heroObserver = new IntersectionObserver((entries) => {
-        const entry = entries[0];
-        heroVisible = entry ? entry.isIntersecting : true;
-        syncLoop();
-      });
-      heroObserver.observe(heroEl);
-    }
+
+    pointerListener = (event: PointerEvent) => {
+      if (event.pointerType === 'mouse' || event.pointerType === 'pen') {
+        pointerX = event.clientX;
+        pointerY = event.clientY;
+      }
+    };
+    pointerLeaveListener = () => {
+      pointerX = -9999;
+      pointerY = -9999;
+    };
+    window.addEventListener('pointermove', pointerListener, { passive: true });
+    document.addEventListener('pointerleave', pointerLeaveListener);
   }
 
   function detachListeners(): void {
@@ -710,14 +726,21 @@ export function createPresenceEngine({
       unsubscribeScroll();
       unsubscribeScroll = null;
     }
-    window.removeEventListener('resize', refreshLayout);
+    window.removeEventListener('resize', refreshResizeLayout);
     if (visibilityListener) {
       document.removeEventListener('visibilitychange', visibilityListener);
       visibilityListener = null;
     }
-    heroObserver?.disconnect();
-    heroObserver = null;
-    heroVisible = true;
+    if (pointerListener) {
+      window.removeEventListener('pointermove', pointerListener);
+      pointerListener = null;
+    }
+    if (pointerLeaveListener) {
+      document.removeEventListener('pointerleave', pointerLeaveListener);
+      pointerLeaveListener = null;
+    }
+    pointerX = -9999;
+    pointerY = -9999;
   }
 
   function enable(playIntro: boolean): void {
@@ -739,7 +762,6 @@ export function createPresenceEngine({
       cur.box.classList.remove('is-hover');
       cur.cur.classList.remove('is-press', 'is-flip');
       cur.flip = false;
-      cur.cw = -1;
       setStatus(cur, '');
       const start = randomPoint();
       cur.x = start.fx * window.innerWidth;

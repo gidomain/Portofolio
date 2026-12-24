@@ -1,4 +1,4 @@
-﻿*,
+*,
 *::before,
 *::after {
   box-sizing: border-box;
@@ -66,14 +66,37 @@ body {
 }
 
 #root {
+  position: relative;
   width: 100%;
   min-height: 100vh;
   overflow-x: clip;
 }
 
 main {
+  position: relative;
+  z-index: 1;
   display: block;
   overflow-x: clip;
+}
+
+/* Pure CSS quantum micro-grid + optical texture (no external image URL). */
+.fx-atmosphere {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px),
+    radial-gradient(circle at 18% 12%, var(--glow), transparent 46%);
+  background-size: 72px 72px, 72px 72px, 100% 100%;
+  opacity: 0.9;
+}
+
+@media (prefers-contrast: more) {
+  .fx-atmosphere {
+    display: none;
+  }
 }
 
 img,

@@ -6,11 +6,13 @@ import {
   useState,
   type CSSProperties,
 } from 'react';
+import type { PresenceState } from '../hooks/usePresence';
 import { activeLocale, dict } from '../i18n';
 import type { Locale, SectionId } from '../i18n/types';
 import { localePageHref } from '../lib/paths';
 import { subscribeScroll } from '../lib/scroll';
 import { useTheme } from '../theme';
+import { PresenceToggle } from './Hero/PresenceToggle';
 import {
   computeRadialLayout,
   type LayoutNodeInput,
@@ -19,8 +21,8 @@ import {
 } from './nav/radialLayout';
 
 const COMPACT_QUERY = '(max-width: 900px)';
-const NAV_NODE_WIDTH_DESKTOP = 104;
-const NAV_NODE_WIDTH_COMPACT = 76;
+const NAV_NODE_WIDTH_DESKTOP = 112;
+const NAV_NODE_WIDTH_COMPACT = 86;
 const NODE_SIZE = 44;
 const ORB_IDS = {
   theme: 'orb-theme',
@@ -28,15 +30,59 @@ const ORB_IDS = {
   langEn: 'orb-lang-en',
 } as const;
 
+interface HeaderProps {
+  presence: PresenceState;
+}
+
 function matches(query: string): boolean {
   return typeof window !== 'undefined' && window.matchMedia(query).matches;
 }
 
-export function Header() {
+function formatBogorClock(): string {
+  try {
+    return new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'Asia/Jakarta',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+    }).format(new Date());
+  } catch {
+    return '';
+  }
+}
+
+function ThemeGlyph({ theme }: { theme: 'dark' | 'light' }) {
+  return (
+    <svg
+      width="17"
+      height="17"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      focusable="false"
+    >
+      {theme === 'dark' ? (
+        <>
+          <circle cx="12" cy="12" r="4" />
+          <path d="M12 2v2.2M12 19.8V22M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M2 12h2.2M19.8 12H22M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6" />
+        </>
+      ) : (
+        <path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5 8.5 8.5 0 1 0 20.5 14.2Z" />
+      )}
+    </svg>
+  );
+}
+
+export function Header({ presence }: HeaderProps) {
   const { theme, toggleTheme } = useTheme();
   const [open, setOpen] = useState(false);
   const [compact, setCompact] = useState(() => matches(COMPACT_QUERY));
   const [active, setActive] = useState<SectionId>('hero');
+  const [clock, setClock] = useState(() => formatBogorClock());
   const [hash, setHash] = useState(() =>
     typeof window !== 'undefined' ? window.location.hash : ''
   );
@@ -72,6 +118,14 @@ export function Header() {
     return specs;
   }, [compact]);
 
+  /* ---------- Bogor WIB live clock (updates every 30s) ---------- */
+  useEffect(() => {
+    const tickClock = (): void => setClock(formatBogorClock());
+    tickClock();
+    const id = window.setInterval(tickClock, 30_000);
+    return () => window.clearInterval(id);
+  }, []);
+
   /* ---------- compact media flag ---------- */
   useEffect(() => {
     const query = window.matchMedia(COMPACT_QUERY);
@@ -89,10 +143,10 @@ export function Header() {
 
   /* ---------- scrolled compact capsule (shared scroll listener) ---------- */
   useEffect(() => {
-    let scrolled = window.scrollY > 12;
+    let scrolled = window.scrollY > 18;
     headerRef.current?.classList.toggle('is-compact', scrolled);
     const unsubscribe = subscribeScroll(() => {
-      const next = window.scrollY > 12;
+      const next = window.scrollY > 18;
       if (next === scrolled) return;
       scrolled = next;
       headerRef.current?.classList.toggle('is-compact', next);
@@ -111,7 +165,10 @@ export function Header() {
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
-          ratios.set(entry.target.id as SectionId, entry.isIntersecting ? entry.intersectionRatio : 0);
+          ratios.set(
+            entry.target.id as SectionId,
+            entry.isIntersecting ? entry.intersectionRatio : 0
+          );
         }
         let best: SectionId | null = null;
         let bestRatio = 0;
@@ -153,8 +210,8 @@ export function Header() {
     };
   }, [active, compact]);
 
-  /* ---------- subtle pointer tilt (rAF + CSS variables, no React state) ---------- */
-  // shortcut: tilt is hover/pointer-fine only; revisit if touch parallax is requested.
+  /* ---------- 3D tilt + specular sheen (rAF + CSS variables, no React state) ---------- */
+  // shortcut: tilt & sheen are hover/pointer-fine only; revisit if touch parallax is requested.
   useEffect(() => {
     const el = capsuleRef.current;
     if (!el) return;
@@ -165,32 +222,38 @@ export function Header() {
     let rect: DOMRect | null = null;
     let nextX = 0;
     let nextY = 0;
+    let nextSheen = 50;
 
     const apply = (): void => {
       raf = 0;
       el.style.setProperty('--tilt-x', `${nextY.toFixed(2)}deg`);
       el.style.setProperty('--tilt-y', `${nextX.toFixed(2)}deg`);
+      el.style.setProperty('--sheen-x', `${nextSheen.toFixed(1)}%`);
     };
     const schedule = (): void => {
       if (!raf) raf = requestAnimationFrame(apply);
     };
     const onEnter = (): void => {
       rect = el.getBoundingClientRect();
+      el.classList.add('is-hovered');
     };
     const onMove = (event: PointerEvent): void => {
       if (openRef.current) return;
       if (!rect) rect = el.getBoundingClientRect();
       if (!rect.width || !rect.height) return;
-      const px = (event.clientX - rect.left) / rect.width - 0.5;
-      const py = (event.clientY - rect.top) / rect.height - 0.5;
-      nextX = Math.max(-3.5, Math.min(3.5, px * 7));
-      nextY = Math.max(-3.5, Math.min(3.5, -py * 7));
+      const rx = (event.clientX - rect.left) / rect.width;
+      const ry = (event.clientY - rect.top) / rect.height;
+      nextX = Math.max(-3.2, Math.min(3.2, (rx - 0.5) * 6.4));
+      nextY = Math.max(-3.2, Math.min(3.2, -(ry - 0.5) * 6.4));
+      nextSheen = Math.max(5, Math.min(95, rx * 100));
       schedule();
     };
     const onLeave = (): void => {
       rect = null;
       nextX = 0;
       nextY = 0;
+      nextSheen = 50;
+      el.classList.remove('is-hovered');
       schedule();
     };
     el.addEventListener('pointerenter', onEnter);
@@ -201,8 +264,10 @@ export function Header() {
       el.removeEventListener('pointermove', onMove);
       el.removeEventListener('pointerleave', onLeave);
       if (raf) cancelAnimationFrame(raf);
+      el.classList.remove('is-hovered');
       el.style.removeProperty('--tilt-x');
       el.style.removeProperty('--tilt-y');
+      el.style.removeProperty('--sheen-x');
     };
   }, []);
 
@@ -251,7 +316,6 @@ export function Header() {
   /* ---------- dialog a11y: focus trap, inert, scroll lock, Escape ---------- */
   useEffect(() => {
     if (!open) return;
-    // Resolve the dialog node lazily: it mounts one commit after `open` flips.
     const focusables = (): HTMLElement[] => {
       const dialog = orbRef.current;
       return dialog
@@ -320,7 +384,8 @@ export function Header() {
     const style = nodeStyle(node, index);
     if (node.id.startsWith('nav-')) {
       const id = node.id.slice(4) as SectionId;
-      const link = dict.nav.find((item) => item.id === id);
+      const linkIndex = dict.nav.findIndex((item) => item.id === id);
+      const link = dict.nav[linkIndex];
       if (!link) return null;
       return (
         <a
@@ -333,7 +398,10 @@ export function Header() {
           aria-current={active === link.id ? 'location' : undefined}
           onClick={close}
         >
-          {link.label}
+          <span className="nav-orb__num" aria-hidden="true">
+            {String(linkIndex + 1).padStart(2, '0')}
+          </span>
+          <span>{link.label}</span>
         </a>
       );
     }
@@ -352,9 +420,7 @@ export function Header() {
             toggleTheme(origin);
           }}
         >
-          <span className="nav-orb__glyph" aria-hidden="true">
-            {theme === 'dark' ? '☀' : '☾'}
-          </span>
+          <ThemeGlyph theme={theme} />
         </button>
       );
     }
@@ -398,8 +464,17 @@ export function Header() {
               onClick={() => setOpen(false)}
               aria-label={`${dict.hero.brand} — ${dict.nav[0]?.label ?? ''}`}
             >
-              <span>{dict.hero.brand}</span>
-              <span className="brand__dot" aria-hidden="true" />
+              <span className="brand__mark" aria-hidden="true">
+                <i />
+                <i />
+              </span>
+              <span className="brand__word">
+                {dict.hero.brand}
+                <span className="brand__dot" aria-hidden="true">
+                  .
+                </span>
+              </span>
+              <span className="brand__tag">{dict.ui.brandTag}</span>
             </a>
 
             <nav
@@ -424,12 +499,30 @@ export function Header() {
                   <span className="nav-link__num" aria-hidden="true">
                     {String(index + 1).padStart(2, '0')}
                   </span>
-                  <span>{link.label}</span>
+                  <span className="nav-link__roll">
+                    <span>{link.label}</span>
+                    <span aria-hidden="true">{link.label}</span>
+                  </span>
                 </a>
               ))}
             </nav>
 
             <div className="nav-controls">
+              {clock ? (
+                <p className="nav-clock" aria-hidden="true">
+                  <span>{dict.ui.clockCity}</span> {clock}
+                </p>
+              ) : null}
+
+              {!presence.disabled ? (
+                <PresenceToggle
+                  label={presence.label}
+                  pressed={presence.pressed}
+                  disabled={presence.disabled}
+                  onToggle={presence.toggle}
+                />
+              ) : null}
+
               <div
                 className="nav-lang"
                 role="group"
@@ -459,27 +552,7 @@ export function Header() {
                 aria-pressed={theme === 'light'}
                 onClick={(event) => toggleTheme(event.currentTarget)}
               >
-                <svg
-                  width="18"
-                  height="18"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.7"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                  focusable="false"
-                >
-                  {theme === 'dark' ? (
-                    <>
-                      <circle cx="12" cy="12" r="4" />
-                      <path d="M12 2v2.2M12 19.8V22M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M2 12h2.2M19.8 12H22M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6" />
-                    </>
-                  ) : (
-                    <path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5 8.5 8.5 0 1 0 20.5 14.2Z" />
-                  )}
-                </svg>
+                <ThemeGlyph theme={theme} />
               </button>
 
               <button
@@ -491,7 +564,10 @@ export function Header() {
                 aria-controls="nav-orb"
                 onClick={() => setOpen((value) => !value)}
               >
-                <span className="nav-orb-trigger__core" aria-hidden="true" />
+                <span className="nav-orb-trigger__bars" aria-hidden="true">
+                  <i />
+                  <i />
+                </span>
               </button>
             </div>
           </div>

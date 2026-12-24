@@ -1,5 +1,5 @@
 /* =========================================================
-   Floating 3D capsule header + radial orb navigation
+   Enterprise Floating 3D Command Capsule + Orbital Hub
    ========================================================= */
 
 .site-header {
@@ -12,95 +12,186 @@
   justify-content: center;
   padding: 14px var(--gutter) 0;
   pointer-events: none;
-  perspective: 1200px;
+  perspective: 1400px;
 }
 
 .nav-capsule {
-  width: min(100%, 1280px);
+  width: min(100%, 1380px);
+  max-width: 100%;
+  min-width: 0;
   pointer-events: auto;
   transform-style: preserve-3d;
   transform: rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg))
     translateZ(0);
-  transition: transform 0.35s var(--ease);
+  transition: transform 0.38s var(--ease);
 }
 
 .nav-capsule__surface {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  min-height: 64px;
-  padding: 8px 10px 8px 20px;
+  gap: 10px;
+  max-width: 100%;
+  min-width: 0;
+  min-height: 60px;
+  padding: 6px 8px 6px 16px;
   border: 1px solid var(--nav-rim);
-  border-radius: 999px;
+  border-radius: 18px;
   background:
-    linear-gradient(180deg, var(--nav-highlight), transparent 42%),
+    radial-gradient(
+      260px circle at var(--sheen-x, 50%) 0%,
+      var(--nav-sheen),
+      transparent 72%
+    ),
+    linear-gradient(180deg, var(--nav-highlight), transparent 46%),
     var(--nav-surface);
-  -webkit-backdrop-filter: blur(18px) saturate(140%);
-  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(145%);
+  backdrop-filter: blur(18px) saturate(145%);
   box-shadow:
     inset 0 1px 0 var(--nav-rim-strong),
     inset 0 -1px 0 var(--nav-rim),
-    0 18px 40px -18px var(--nav-shadow),
-    0 2px 6px var(--nav-shadow);
-  transform: translateZ(0);
+    0 20px 44px -20px var(--nav-shadow),
+    0 4px 12px -4px var(--nav-shadow);
   transition:
-    min-height 0.3s var(--ease),
-    padding 0.3s var(--ease),
-    box-shadow 0.3s ease;
+    min-height 0.32s var(--ease),
+    padding 0.32s var(--ease),
+    background-color 0.32s ease,
+    border-color 0.32s ease,
+    box-shadow 0.32s ease,
+    border-radius 0.32s var(--ease);
+}
+
+.nav-capsule.is-hovered .nav-capsule__surface {
+  border-color: var(--nav-rim-strong);
 }
 
 .site-header.is-compact .nav-capsule__surface {
   min-height: 54px;
-  padding: 5px 8px 5px 16px;
+  padding: 5px 8px 5px 15px;
+  border-radius: 999px;
+  background:
+    radial-gradient(
+      240px circle at var(--sheen-x, 50%) 0%,
+      var(--nav-sheen),
+      transparent 72%
+    ),
+    linear-gradient(180deg, var(--nav-highlight), transparent 44%),
+    var(--nav-surface-scrolled);
+  box-shadow:
+    inset 0 1px 0 var(--nav-rim-strong),
+    inset 0 -1px 0 var(--nav-rim),
+    0 24px 52px -18px var(--nav-shadow),
+    0 6px 16px -6px var(--nav-shadow);
 }
+
+/* ---------- dual-ring enterprise brand ---------- */
 
 .brand {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 9px;
   flex: none;
   min-height: 44px;
-  padding: 0 4px;
-  font-family: var(--f-display);
-  font-weight: 900;
-  font-size: clamp(20px, 2vw, 26px);
-  line-height: 1;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
+  padding: 0 2px;
   color: var(--text-primary);
   white-space: nowrap;
 }
 
-.brand__dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--accent);
-  box-shadow: 0 0 12px var(--accent);
+.brand__mark {
+  position: relative;
+  display: inline-block;
+  width: 26px;
+  height: 17px;
+  flex: none;
 }
+
+.brand__mark i {
+  position: absolute;
+  top: 0;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  border: 2px solid var(--text-primary);
+  transition: transform 0.45s var(--ease);
+}
+
+.brand__mark i:first-child {
+  left: 0;
+}
+
+.brand__mark i:last-child {
+  right: 0;
+  border-color: var(--accent);
+  background: var(--nav-pill-bg);
+}
+
+.brand:hover .brand__mark i:first-child {
+  transform: translateX(2px);
+}
+
+.brand:hover .brand__mark i:last-child {
+  transform: translateX(-2px);
+}
+
+.brand__word {
+  font-family: var(--f-display);
+  font-weight: 800;
+  font-size: clamp(21px, 1.8vw, 26px);
+  line-height: 1;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.brand__dot {
+  color: var(--accent);
+}
+
+.brand__tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 8px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 999px;
+  background: var(--chip-bg);
+  font-family: var(--f-mono);
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+
+/* ---------- center magnetic nav track + rolling text ---------- */
 
 .nav-links {
   position: relative;
   display: flex;
   align-items: center;
-  gap: 2px;
-  padding: 4px;
+  gap: 1px;
+  min-width: 0;
+  padding: 3px;
   border: 1px solid var(--border-subtle);
-  border-radius: 999px;
+  border-radius: 12px;
   background: var(--control-bg);
-  transform: translateZ(12px);
+  transform: translateZ(10px);
+  transition: border-radius 0.32s var(--ease);
+}
+
+.site-header.is-compact .nav-links {
+  border-radius: 999px;
 }
 
 .nav-links__pill {
   position: absolute;
-  top: 4px;
-  bottom: 4px;
+  top: 3px;
+  bottom: 3px;
   left: 0;
   width: var(--pill-w, 0px);
   border: 1px solid var(--nav-pill-border);
-  border-radius: 999px;
+  border-radius: inherit;
   background: var(--nav-pill-bg);
+  box-shadow: inset 0 1px 0 var(--nav-highlight);
   transform: translate3d(var(--pill-x, 0px), 0, 0);
   transition:
     transform 0.45s var(--ease),
@@ -113,16 +204,14 @@
   z-index: 1;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   min-height: 44px;
-  padding: 0 12px;
-  border-radius: 999px;
-  font-family: var(--f-mono);
-  font-size: 11px;
-  font-weight: 500;
+  padding: 0 9px;
+  border-radius: inherit;
+  font-family: var(--f-body);
+  font-size: 12.5px;
+  font-weight: 600;
   line-height: 1.2;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   color: var(--text-muted);
   white-space: nowrap;
   transition: color 0.25s ease;
@@ -135,18 +224,154 @@
 }
 
 .nav-link__num {
-  font-size: 9.5px;
+  font-family: var(--f-mono);
+  font-size: 10px;
+  font-weight: 500;
   color: var(--text-dim);
+  transition: color 0.25s ease;
 }
 
-.nav-link.is-active .nav-link__num {
+.nav-link.is-active .nav-link__num,
+.nav-link:hover .nav-link__num {
   color: var(--accent);
 }
+
+.nav-link__roll {
+  display: grid;
+  height: 1.3em;
+  line-height: 1.3;
+  overflow: hidden;
+}
+
+.nav-link__roll > span {
+  grid-area: 1 / 1;
+  transition: transform 0.48s var(--ease);
+}
+
+.nav-link__roll > span + span {
+  transform: translateY(115%);
+}
+
+.nav-link:hover .nav-link__roll > span:first-child,
+.nav-link:focus-visible .nav-link__roll > span:first-child {
+  transform: translateY(-115%);
+}
+
+.nav-link:hover .nav-link__roll > span + span,
+.nav-link:focus-visible .nav-link__roll > span + span {
+  transform: translateY(0);
+}
+
+/* ---------- right command cluster ---------- */
 
 .nav-controls {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
+  flex: none;
+}
+
+.nav-clock {
+  font-family: var(--f-mono);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1;
+  color: var(--text-muted);
+  white-space: nowrap;
+  padding-inline: 3px;
+}
+
+.nav-clock span {
+  color: var(--text-dim);
+}
+
+/* Live SIMRS collaborator pill inside the command dock */
+.vh-crew {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 4px 10px 4px 5px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 999px;
+  background: var(--control-bg);
+  color: var(--text-primary);
+  font-family: var(--f-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    border-color 0.25s ease,
+    background-color 0.25s ease;
+}
+
+.vh-crew:hover {
+  border-color: var(--nav-rim-strong);
+}
+
+.vh-crew__faces {
+  display: inline-flex;
+}
+
+.vh-crew__faces > span {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin-left: -7px;
+  border: 2px solid var(--bg-elevated);
+  border-radius: 50%;
+  color: var(--on-color-accent);
+  font-family: var(--f-body);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+  transition: transform 0.35s var(--ease), filter 0.25s ease;
+}
+
+.vh-crew__faces > span:first-child {
+  margin-left: 0;
+}
+
+.vh-crew__faces > .vh-crew__more {
+  width: auto;
+  min-width: 22px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--text-primary);
+  color: var(--bg-ink);
+  font-family: var(--f-mono);
+  font-size: 9px;
+}
+
+.vh-crew:hover .vh-crew__faces > span {
+  transform: translateY(-2px);
+}
+
+.vh-crew:not(.is-on) .vh-crew__faces > span {
+  filter: grayscale(1) brightness(0.68);
+}
+
+.vh-crew__text {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.vh-crew__live {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+  animation: vh-live 1.8s infinite;
+}
+
+.vh-crew:not(.is-on) .vh-crew__live {
+  background: var(--text-dim);
+  animation: none;
 }
 
 .nav-lang {
@@ -154,8 +379,12 @@
   align-items: center;
   padding: 2px;
   border: 1px solid var(--border-subtle);
-  border-radius: 999px;
+  border-radius: 12px;
   background: var(--control-bg);
+}
+
+.site-header.is-compact .nav-lang {
+  border-radius: 999px;
 }
 
 .nav-lang__opt {
@@ -164,7 +393,7 @@
   justify-content: center;
   min-width: 44px;
   min-height: 44px;
-  border-radius: 999px;
+  border-radius: inherit;
   font-family: var(--f-mono);
   font-size: 11px;
   font-weight: 600;
@@ -194,13 +423,19 @@
   width: 44px;
   height: 44px;
   border: 1px solid var(--border-subtle);
-  border-radius: 50%;
+  border-radius: 12px;
   background: var(--control-bg);
   color: var(--text-primary);
   transition:
     border-color 0.25s ease,
     color 0.25s ease,
-    background-color 0.25s ease;
+    background-color 0.25s ease,
+    transform 0.25s var(--ease),
+    border-radius 0.32s var(--ease);
+}
+
+.site-header.is-compact .nav-control {
+  border-radius: 50%;
 }
 
 .nav-control:hover {
@@ -208,58 +443,64 @@
   color: var(--accent);
 }
 
+/* Precision orbital hub trigger */
 .nav-orb-trigger {
   border-color: var(--nav-rim-strong);
-  background: radial-gradient(
-    circle at 32% 28%,
-    var(--accent-surface),
-    var(--bg-elevated) 74%
-  );
-  box-shadow:
-    inset 0 1px 1px var(--nav-rim-strong),
-    0 0 0 4px var(--nav-pill-bg);
+  background:
+    linear-gradient(180deg, var(--nav-highlight), transparent 60%),
+    var(--bg-elevated);
+  box-shadow: inset 0 1px 0 var(--nav-rim-strong);
 }
 
 .nav-orb-trigger.is-open {
   border-color: var(--accent);
+  background: var(--accent-surface);
+  color: var(--on-accent);
 }
 
-.nav-orb-trigger__core {
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  background: var(--on-accent);
-  box-shadow:
-    0 0 0 4px var(--accent),
-    0 0 14px var(--accent);
-  transition:
-    transform 0.4s var(--ease),
-    box-shadow 0.3s ease;
+.nav-orb-trigger__bars {
+  position: relative;
+  display: grid;
+  place-content: center;
+  gap: 5px;
+  width: 18px;
+  height: 18px;
 }
 
-.nav-orb-trigger.is-open .nav-orb-trigger__core {
-  transform: scale(0.7);
-  box-shadow:
-    0 0 0 8px var(--accent),
-    0 0 18px var(--accent);
+.nav-orb-trigger__bars i {
+  display: block;
+  width: 18px;
+  height: 1.8px;
+  border-radius: 2px;
+  background: currentColor;
+  transform-origin: 50% 50%;
+  transition: transform 0.36s var(--ease);
 }
 
-/* ---------- radial / stack orb overlay ---------- */
+.nav-orb-trigger.is-open .nav-orb-trigger__bars i:first-child {
+  transform: translateY(3.4px) rotate(45deg);
+}
+
+.nav-orb-trigger.is-open .nav-orb-trigger__bars i:last-child {
+  transform: translateY(-3.4px) rotate(-45deg);
+}
+
+/* ---------- radial / stack orbital overlay ---------- */
 
 .nav-orb {
   position: fixed;
   inset: 0;
   z-index: 950;
   pointer-events: none;
-  perspective: 900px;
+  perspective: 1000px;
 }
 
 .nav-orb__backdrop {
   position: fixed;
   inset: 0;
   background: var(--backdrop-bg);
-  -webkit-backdrop-filter: blur(4px);
-  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
   pointer-events: auto;
   animation: orb-backdrop-in 0.25s ease both;
 }
@@ -271,40 +512,58 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 6px;
   padding: 0 12px;
   border: 1px solid var(--nav-rim-strong);
-  border-radius: 999px;
-  background: var(--nav-node-bg);
+  border-radius: 14px;
+  background:
+    linear-gradient(180deg, var(--nav-highlight), transparent 55%),
+    var(--nav-node-bg);
   color: var(--text-primary);
-  font-family: var(--f-mono);
-  font-size: 11px;
+  font-family: var(--f-body);
+  font-size: 12px;
   font-weight: 600;
   line-height: 1.1;
-  letter-spacing: 0.05em;
   text-align: center;
-  text-transform: uppercase;
   box-shadow:
     inset 0 1px 0 var(--nav-rim-strong),
-    0 14px 28px -12px var(--nav-shadow);
+    0 18px 34px -14px var(--nav-shadow);
   pointer-events: auto;
   transform: translate3d(var(--orb-x, 0px), var(--orb-y, 0px), 0) scale(1);
   transform-origin: 50% 50%;
-  animation: orb-node-in 0.42s var(--ease) both;
-  animation-delay: calc(var(--orb-i, 0) * 26ms);
+  animation: orb-node-in 0.4s var(--ease) both;
+  animation-delay: calc(var(--orb-i, 0) * 24ms);
   will-change: transform, opacity;
+  transition:
+    border-color 0.2s ease,
+    color 0.2s ease,
+    background-color 0.2s ease;
+}
+
+.nav-orb__num {
+  font-family: var(--f-mono);
+  font-size: 10px;
+  color: var(--accent);
 }
 
 .nav-orb__node--control,
 .nav-orb__node--lang {
   padding: 0;
   border-radius: 50%;
+  font-family: var(--f-mono);
+  font-size: 11px;
+  font-weight: 600;
 }
 
 .nav-orb__node--link.is-active,
 .nav-orb__node--lang.is-active {
   border-color: var(--accent);
-  background: var(--nav-pill-bg);
-  color: var(--accent);
+  background: var(--accent-surface);
+  color: var(--on-accent);
+}
+
+.nav-orb__node--link.is-active .nav-orb__num {
+  color: var(--on-accent);
 }
 
 .nav-orb__node:hover,
@@ -313,15 +572,15 @@
   color: var(--accent);
 }
 
-.nav-orb__glyph {
-  font-size: 17px;
-  line-height: 1;
+.nav-orb__node--link.is-active:hover,
+.nav-orb__node--lang.is-active:hover {
+  color: var(--on-accent);
 }
 
 @keyframes orb-node-in {
   from {
     opacity: 0;
-    transform: translate3d(var(--orb-x), var(--orb-y), 0) scale(0.35);
+    transform: translate3d(var(--orb-x), var(--orb-y), 0) scale(0.42);
   }
   to {
     opacity: 1;
@@ -338,29 +597,51 @@
   }
 }
 
-@media (max-width: 1180px) {
+/* ---------- responsive tuning (zero overflow across 320-1440px) ---------- */
+
+@media (max-width: 1540px) {
+  .brand__tag {
+    display: none;
+  }
+}
+
+@media (max-width: 1340px) {
+  .nav-clock {
+    display: none;
+  }
+}
+
+@media (max-width: 1200px) {
   .site-header {
     padding: 12px var(--gutter) 0;
   }
 
   .nav-capsule__surface {
     gap: 8px;
-    padding: 6px 8px 6px 16px;
-  }
-
-  .brand {
-    font-size: 21px;
-  }
-
-  .nav-links {
-    gap: 0;
+    padding: 6px 8px 6px 14px;
   }
 
   .nav-link {
-    padding: 0 8px;
+    padding: 0 7.5px;
+    font-size: 12px;
   }
 
-  .nav-link__num {
+  .nav-link__num,
+  .vh-crew__text {
+    display: none;
+  }
+
+  .vh-crew {
+    padding: 4px 6px;
+  }
+}
+
+@media (max-width: 1060px) {
+  .nav-link {
+    padding: 0 6.5px;
+  }
+
+  .vh-crew {
     display: none;
   }
 }
@@ -371,40 +652,48 @@
   }
 
   .nav-capsule__surface {
-    min-height: 58px;
+    min-height: 56px;
     gap: 8px;
-    padding: 6px 8px 6px 16px;
+    padding: 6px 8px 6px 14px;
+    border-radius: 16px;
   }
 
   .nav-links,
   .nav-lang,
-  .nav-theme {
+  .nav-theme,
+  .vh-crew {
     display: none;
   }
 
-  .brand {
+  .brand__word {
     font-size: 22px;
+  }
+
+  .nav-orb__num {
+    display: none;
   }
 }
 
 @media (max-width: 360px) {
-  .brand {
+  .brand__word {
     font-size: 19px;
   }
 
   .nav-capsule__surface {
-    padding-left: 14px;
+    padding-left: 12px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .nav-orb__node,
-  .nav-orb__backdrop {
+  .nav-orb__backdrop,
+  .vh-crew__live {
     animation: none;
   }
 
   .nav-capsule,
-  .nav-links__pill {
+  .nav-links__pill,
+  .nav-link__roll > span {
     transition: none;
   }
 

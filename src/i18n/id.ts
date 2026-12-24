@@ -7,6 +7,8 @@ export const id: Dictionary = {
   ui: {
     skipToContent: 'Lewati ke konten utama',
     mainNavLabel: 'Navigasi utama',
+    brandTag: 'SIMRS · IT Healthcare',
+    clockCity: 'Bogor',
     languageSwitch: {
       label: 'English',
       ariaLabel: 'Baca versi bahasa Inggris',
@@ -16,9 +18,9 @@ export const id: Dictionary = {
       toDark: 'Ganti ke mode gelap',
     },
     orb: {
-      label: 'Navigasi radial',
-      open: 'Buka navigasi radial',
-      close: 'Tutup navigasi radial',
+      label: 'Menu navigasi cepat',
+      open: 'Buka menu navigasi cepat',
+      close: 'Tutup menu navigasi cepat',
     },
   },
   nav: [
@@ -31,9 +33,9 @@ export const id: Dictionary = {
     { id: 'contact', label: 'Kontak' },
   ],
   hero: {
-    brand: 'Profile',
+    brand: 'Anugrah',
     giant: 'PORTFOLIO',
-    label: 'implementator simrs · bogor',
+    label: 'system analyst · implementator simrs · bogor',
     titleLines: [
       { text: 'Saya rancang.', highlight: false },
       { text: 'Saya bangun.', highlight: false },
@@ -57,14 +59,14 @@ export const id: Dictionary = {
   presence: {
     activeLabel: '{count} live',
     inactiveLabel: 'Kursor mati',
-    showTitle: 'Tampilkan kursor live',
-    hideTitle: 'Sembunyikan kursor live',
-    noteText: 'coba 2px lebih rapat?',
+    showTitle: 'Tampilkan kursor tim live',
+    hideTitle: 'Sembunyikan kursor tim live',
+    noteText: 'alur klinis & billing sinkron ✓',
     status: {
-      click: 'klik',
-      viewing: 'melihat',
+      click: 'validasi',
+      viewing: 'tinjau',
       typing: 'mengetik',
-      commenting: 'mengomentari',
+      commenting: 'catatan',
     },
   },
   about: {

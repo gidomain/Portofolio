@@ -269,10 +269,10 @@ if (innerHtmlFiles.length > 0) {
 }
 
 /* ---------- 5. Crew presence default off ---------- */
-if (CREW_DEFAULT_ON !== false) {
-  fail('crew default', `CREW_DEFAULT_ON expected false, got ${String(CREW_DEFAULT_ON)}`);
+if (CREW_DEFAULT_ON !== true) {
+  fail('crew default', `CREW_DEFAULT_ON expected true, got ${String(CREW_DEFAULT_ON)}`);
 } else {
-  ok('crew default', 'CREW_DEFAULT_ON === false');
+  ok('crew default', 'CREW_DEFAULT_ON === true');
 }
 
 /* ---------- 6. Theme transition CSS + reduced-motion transition coverage ---------- */

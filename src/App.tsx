@@ -1,6 +1,7 @@
 import { useRef } from 'react';
 import { Header } from './components/Header';
 import { HeroSection } from './components/Hero/HeroSection';
+import { PresenceLayer } from './components/Hero/PresenceLayer';
 import { Marquee } from './components/Marquee';
 import { AboutSection } from './components/sections/AboutSection';
 import { WorkSection } from './components/sections/WorkSection';
@@ -10,6 +11,7 @@ import { CareerSection } from './components/sections/CareerSection';
 import { ContactSection } from './components/sections/ContactSection';
 import { Footer } from './components/sections/Footer';
 import { useMediaFlags } from './hooks/useMediaFlags';
+import { usePresence } from './hooks/usePresence';
 import { useScrollReveal } from './hooks/useScrollReveal';
 import { dict } from './i18n';
 import './styles/tokens.css';
@@ -21,18 +23,38 @@ import './styles/sections.css';
 export default function App() {
   const { reduced, mobile } = useMediaFlags();
   const contentRef = useRef<HTMLElement>(null);
+  const heroRef = useRef<HTMLElement>(null);
+  const introRef = useRef<HTMLParagraphElement>(null);
+  const layerRef = useRef<HTMLDivElement>(null);
+  const scrubRef = useRef(0);
+
+  const presence = usePresence({
+    layerRef,
+    introRef,
+    heroRef,
+    scrubRef,
+    reduced,
+    supported: !mobile,
+  });
 
   // Replaces the AOS CDN: IntersectionObserver + WAAPI, no re-renders.
   useScrollReveal(contentRef, reduced);
 
   return (
     <>
+      <div className="fx-atmosphere" aria-hidden="true" />
       <a className="skip-link" href="#content">
         {dict.ui.skipToContent}
       </a>
-      <Header />
+      <Header presence={presence} />
       <main id="content" ref={contentRef}>
-        <HeroSection reduced={reduced} mobile={mobile} />
+        <HeroSection
+          reduced={reduced}
+          heroRef={heroRef}
+          introRef={introRef}
+          scrubRef={scrubRef}
+          presenceTyping={presence.enabled}
+        />
         <Marquee />
         <AboutSection />
         <WorkSection />
@@ -42,6 +64,7 @@ export default function App() {
         <ContactSection />
       </main>
       <Footer />
+      <PresenceLayer layerRef={layerRef} />
     </>
   );
 }

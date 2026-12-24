@@ -1,16 +1,16 @@
-import { useRef } from 'react';
+import type { RefObject } from 'react';
 import { dict } from '../../i18n';
 import { PORTRAIT, SOCIAL_LINKS } from '../../data/site';
 import { asset } from '../../lib/paths';
 import { useHeroMotion } from '../../hooks/useHeroMotion';
-import { usePresence } from '../../hooks/usePresence';
 import { ChannelIcon } from '../icons/ChannelIcon';
-import { PresenceLayer } from './PresenceLayer';
-import { PresenceToggle } from './PresenceToggle';
 
 interface HeroSectionProps {
   reduced: boolean;
-  mobile: boolean;
+  heroRef: RefObject<HTMLElement | null>;
+  introRef: RefObject<HTMLParagraphElement | null>;
+  scrubRef: RefObject<number>;
+  presenceTyping: boolean;
 }
 
 const GIANT_LETTERS = Array.from(dict.hero.giant);
@@ -18,27 +18,18 @@ const INTRO_CHARS = Array.from(dict.hero.intro);
 const isStrokeLetter = (index: number, total: number): boolean =>
   index > 0 && index < total - 1;
 
-export function HeroSection({ reduced, mobile }: HeroSectionProps) {
-  const heroRef = useRef<HTMLElement>(null);
-  const layerRef = useRef<HTMLDivElement>(null);
-  const introRef = useRef<HTMLParagraphElement>(null);
-  const scrubRef = useRef(0);
-  const supported = !mobile;
-
-  const presence = usePresence({
-    layerRef,
-    introRef,
-    heroRef,
-    scrubRef,
-    reduced,
-    supported,
-  });
-
+export function HeroSection({
+  reduced,
+  heroRef,
+  introRef,
+  scrubRef,
+  presenceTyping,
+}: HeroSectionProps) {
   useHeroMotion({
     heroRef,
     scrubRef,
     reduced,
-    presenceTyping: presence.enabled,
+    presenceTyping,
   });
 
   return (
@@ -120,7 +111,7 @@ export function HeroSection({ reduced, mobile }: HeroSectionProps) {
                     <span aria-hidden="true">{button.label}</span>
                   </span>
                   <span className="vh-btn__ico" aria-hidden="true">
-                    &#8599;
+                    ↗
                   </span>
                 </a>
               ))}
@@ -150,21 +141,13 @@ export function HeroSection({ reduced, mobile }: HeroSectionProps) {
             <i aria-hidden="true" /> {dict.hero.availability}
           </span>
           <span className="vh-meta__right">
-            <PresenceToggle
-              label={presence.label}
-              pressed={presence.pressed}
-              disabled={presence.disabled}
-              onToggle={presence.toggle}
-            />
             <span className="vh-scroll">
               {dict.hero.scrollLabel}{' '}
-              <span aria-hidden="true">&#8595;</span>
+              <span aria-hidden="true">↓</span>
             </span>
           </span>
         </div>
       </div>
-
-      <PresenceLayer layerRef={layerRef} />
     </section>
   );
 }

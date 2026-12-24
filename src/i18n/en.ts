@@ -7,6 +7,8 @@ export const en: Dictionary = {
   ui: {
     skipToContent: 'Skip to main content',
     mainNavLabel: 'Main navigation',
+    brandTag: 'SIMRS · Healthcare IT',
+    clockCity: 'Bogor',
     languageSwitch: {
       label: 'Bahasa Indonesia',
       ariaLabel: 'Read the Indonesian version',
@@ -16,9 +18,9 @@ export const en: Dictionary = {
       toDark: 'Switch to dark mode',
     },
     orb: {
-      label: 'Radial navigation',
-      open: 'Open radial navigation',
-      close: 'Close radial navigation',
+      label: 'Quick command navigation',
+      open: 'Open quick navigation',
+      close: 'Close quick navigation',
     },
   },
   nav: [
@@ -31,9 +33,9 @@ export const en: Dictionary = {
     { id: 'contact', label: 'Contact' },
   ],
   hero: {
-    brand: 'Profile',
+    brand: 'Anugrah',
     giant: 'PORTFOLIO',
-    label: 'simrs implementation lead · bogor',
+    label: 'system analyst · simrs implementation · bogor',
     titleLines: [
       { text: 'I design.', highlight: false },
       { text: 'I build.', highlight: false },
@@ -57,14 +59,14 @@ export const en: Dictionary = {
   presence: {
     activeLabel: '{count} live',
     inactiveLabel: 'Cursors off',
-    showTitle: 'Show live cursors',
-    hideTitle: 'Hide live cursors',
-    noteText: 'try 2px tighter?',
+    showTitle: 'Show live team cursors',
+    hideTitle: 'Hide live team cursors',
+    noteText: 'clinical & billing flow synced ✓',
     status: {
-      click: 'click',
-      viewing: 'viewing',
+      click: 'verify',
+      viewing: 'review',
       typing: 'typing',
-      commenting: 'commenting',
+      commenting: 'note',
     },
   },
   about: {

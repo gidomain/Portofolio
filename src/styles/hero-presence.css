@@ -373,86 +373,11 @@
     white-space: nowrap;
 }
 
-.vh-crew{
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-    min-width: 44px;
-    min-height: 44px;
-    padding: 4px 12px 4px 5px;
-    border: 1px solid var(--border-subtle);
-    border-radius: 99px;
-    background: var(--control-bg);
-    color: var(--text-primary);
-    font-family: inherit;
-    font-size: inherit;
-    font-weight: 500;
-    cursor: pointer;
-    transition: border-color 0.3s, background-color 0.3s;
-}
-
-.vh-crew:hover{
-    border-color: var(--border-strong);
-}
-
-.vh-crew[disabled]{
-    opacity: 0.65;
-    cursor: not-allowed;
-}
-
-.vh-crew__faces{
-    display: inline-flex;
-}
-
-.vh-crew__faces > span{
-    display: grid;
-    place-items: center;
-    width: 22px;
-    height: 22px;
-    margin-left: -6px;
-    border: 1.5px solid var(--bg-ink);
-    border-radius: 50%;
-    color: var(--bg-ink);
-    font-family: var(--f-mono);
-    font-size: 9px;
-    font-weight: 700;
-    line-height: 1;
-}
-
-.vh-crew__faces > span:first-child{
-    margin-left: 0;
-}
-
-.vh-crew__faces > .vh-crew__more{
-    background: var(--bg-hover);
-    color: var(--text-primary);
-    font-size: 8px;
-}
-
-.vh-crew__text{
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-}
-
-.vh-crew__live{
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: var(--accent);
-    animation: vh-live 1.8s infinite;
-}
-
-.vh-crew:not(.is-on) .vh-crew__live{
-    background: var(--text-dim);
-    animation: none;
-}
-
 /* ---------- live collaborator cursors ---------- */
 .presence{
     position: fixed;
     inset: 0;
-    z-index: 950;
+    z-index: 860;
     overflow: hidden;
     pointer-events: none;
 }
@@ -637,10 +562,6 @@
 @media (max-width: 900px){
     .vh-hero{
         min-height: 100dvh;
-    }
-
-    .vh-crew{
-        display: none;
     }
 
     /* On phones the copy sits over the portrait: dim the lower stage so text stays readable */

@@ -102,6 +102,8 @@ export interface Dictionary {
   ui: {
     skipToContent: string;
     mainNavLabel: string;
+    brandTag: string;
+    clockCity: string;
     languageSwitch: {
       label: string;
       ariaLabel: string;
