@@ -15,7 +15,7 @@ import { subscribeScroll } from '../../lib/scroll';
 import { SectionHead } from '../SectionHead';
 import { WorkDossierDialog } from './WorkDossierDialog';
 
-const TRAIN_QUERY = '(min-width: 1024px)';
+const TRAIN_QUERY = '(min-width: 1120px) and (min-height: 800px)';
 const FINE_POINTER_QUERY = '(hover: hover) and (pointer: fine)';
 const clamp = (value: number, min: number, max: number): number =>
   Math.min(max, Math.max(min, value));

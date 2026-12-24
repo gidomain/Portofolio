@@ -81,6 +81,32 @@ export const id: Dictionary = {
       { text: 'alur kerja tim', accent: true },
       { text: ' hingga koordinasi dengan jajaran Direksi.' },
     ],
+    morph: {
+      frameLabel: 'Frame 01 / alur-simrs',
+      tabs: ['01 Alur Klinis', '02 ERD & SQL', '03 SIMRS UI'],
+      noteAuthor: 'Rafi · System Analyst',
+      noteText: 'Alur lapangan dipetakan dulu, baru konfigurasi & skema data mengikuti.',
+      sketchTitle: 'Peta serah terima unit (skema generik)',
+      sketchNodes: ['Registrasi', 'Poli / IGD', 'Farmasi & Lab', 'Kasir & Laporan'],
+      erdTitle: 'Relasi modul operasional (konseptual)',
+      erdTables: [
+        { name: 'kunjungan', fields: ['id_kunjungan PK', 'id_unit FK', 'status_layanan'] },
+        { name: 'tindakan', fields: ['id_tindakan PK', 'id_kunjungan FK', 'kode_tarif'] },
+        { name: 'transaksi', fields: ['id_tagihan PK', 'id_kunjungan FK', 'status_bayar'] },
+        { name: 'audit_log', fields: ['id_log PK', 'aktor_unit', 'waktu_catat'] },
+      ],
+      uiTitle: 'SIMRS Rollout Console',
+      uiCity: 'Bogor · WIB',
+      uiBadge: 'Model Operasional 6 RSUD',
+      uiHeadline: 'Siap Transisi',
+      uiSubline: 'Unit klinis, basis data, dan tim lapangan berjalan selaras.',
+      uiCards: [
+        { label: 'Cakupan', value: '6 RSUD' },
+        { label: 'Database', value: 'SQL · PG' },
+        { label: 'Layanan', value: '24 / 7' },
+        { label: 'Pelaporan', value: 'Direksi' },
+      ],
+    },
     bioTitle: 'Catatan singkat',
     bio: [
       {
@@ -305,6 +331,44 @@ export const id: Dictionary = {
       },
     ],
   },
+  playbook: {
+    eyebrow: 'Playbook · Metode Kerja',
+    titleLead: 'Dari pemetaan unit',
+    titleAccent: 'sampai go-live.',
+    intro:
+      'Empat langkah kerja yang selalu saya jaga saat memimpin implementasi SIMRS di lapangan—agar peralihan sistem berjalan tertib tanpa mengganggu pelayanan medis.',
+    hospitalTag: 'Pengalaman lapangan: RSUD Ciawi · Bekasi · Cibinong · Kanjuruhan · Genteng · Blambangan',
+    steps: [
+      {
+        n: '01',
+        title: 'Pemetaan Alur Lapangan',
+        description:
+          'Duduk bersama pengguna di unit pendaftaran, layanan klinis, penunjang, dan administrasi untuk memetakan kebiasaan kerja asli sebelum konfigurasi dijalankan.',
+        tags: ['observasi unit', 'alur kerja', 'identifikasi gap'],
+      },
+      {
+        n: '02',
+        title: 'Konfigurasi & Validasi SQL',
+        description:
+          'Menyelaraskan parameter modul, memeriksa konsistensi struktur tabel relasional, serta menelusuri anomali data bersama tim developer sebelum hari peralihan.',
+        tags: ['SQL Server', 'PostgreSQL', 'MySQL · SQLx'],
+      },
+      {
+        n: '03',
+        title: 'Pendampingan Transisi & Rollout',
+        description:
+          'Mengkoordinasikan tim lapangan di titik-titik kritis saat sistem mulai dipakai harian, menyelesaikan kendala langsung di lokasi agar antrean layanan tetap jalan.',
+        tags: ['koordinasi tim', 'pendampingan user', 'transisi 24/7'],
+      },
+      {
+        n: '04',
+        title: 'Laporan Direksi & Stabilisasi',
+        description:
+          'Merangkum progres, hambatan lapangan, dan tindak lanjut teknis ke dalam laporan terstruktur bagi jajaran Direksi RSUD sampai operasional harian stabil.',
+        tags: ['presentasi direksi', 'support developer', 'evaluasi berkala'],
+      },
+    ],
+  },
   services: {
     eyebrow: '03 · Layanan',
     title: 'Layanan',
@@ -459,6 +523,82 @@ export const id: Dictionary = {
       },
     ],
   },
+  insights: {
+    eyebrow: 'Catatan Lapangan · Insights',
+    titleLead: 'Pola nyata dari',
+    titleAccent: 'ruang implementasi.',
+    intro:
+      'Tiga catatan praktis tentang cara menjaga sistem informasi rumah sakit tetap berjalan di dunia nyata. Klik kartu untuk membaca catatan lengkapnya.',
+    readMore: 'Baca catatan',
+    closeLabel: 'Tutup catatan',
+    nextLabel: 'Catatan berikutnya',
+    takeawayHeading: 'Poin praktis',
+    items: [
+      {
+        id: 'handoff',
+        initial: '01',
+        role: 'Implementasi SIMRS',
+        topic: 'Alur Antar-Unit',
+        badge: 'Catatan Lapangan',
+        accent: 'coral',
+        title: 'Hambatan SIMRS jarang berawal dari kode—biasanya di serah terima unit.',
+        excerpt:
+          'Modul bisa lolos uji coba di ruang rapat, lalu macet saat dipakai di jam layanan karena urutan kerja antar-unit belum disepakati.',
+        body: [
+          'Di rumah sakit daerah, satu kunjungan pasien melewati beberapa unit dengan ritme kerja yang berbeda. Bila pendaftaran, poli, penunjang, dan kasir punya asumsi status yang tidak seragam, layar aplikasi akan terasa lambat walau server sehat.',
+          'Karena itu tahap pertama sebelum transisi selalu memetakan titik serah terima nyata di lapangan: siapa mengisi data apa, kapan status berubah, dan bagaimana jalur darurat saat antrean menumpuk.',
+          'Saat alur kerja disepakati lebih dulu bersama kepala unit dan operator harian, konfigurasi SIMRS jauh lebih mudah diterima dan tidak menimbulkan penolakan di minggu pertama go-live.',
+        ],
+        takeaways: [
+          'Amati langsung alur harian unit sebelum membekukan konfigurasi modul.',
+          'Sepakati titik tanggung jawab data antar-unit agar tidak ada input ganda.',
+          'Siapkan pendampingan fisik di unit padat pada masa awal transisi.',
+        ],
+      },
+      {
+        id: 'sql-triage',
+        initial: '02',
+        role: 'Support Developer',
+        topic: 'Investigasi Data & SQL',
+        badge: 'Triage Teknis',
+        accent: 'sky',
+        title: 'Pisahkan anomali data dari bug aplikasi sebelum masuk ke antrean developer.',
+        excerpt:
+          'Laporan lapangan sering terdengar seperti error program, padahal sumbernya bisa berasal dari master tarif, mapping unit, atau status transaksi.',
+        body: [
+          'Saat layanan rumah sakit sedang ramai, pengguna hanya melihat hasil akhir yang salah di layar atau cetakan. Melempar tangkapan layar mentah ke developer tanpa konteks justru memperlambat penyelesaian.',
+          'Dengan memeriksa kronologi input dan mengecek relasi tabel langsung lewat query SQL (PostgreSQL, MySQL, maupun SQL Server), kita bisa memastikan apakah kendala ada pada konfigurasi master, urutan status data, atau memang cacat kode.',
+          'Pemilahan awal ini memangkas waktu bolak-balik antara pengguna lapangan dan tim engineering, sekaligus mencegah tambalan kode yang sebenarnya tidak diperlukan.',
+        ],
+        takeaways: [
+          'Catat langkah reproduksi konkret dari pengguna unit sebelum eskalasi.',
+          'Verifikasi konfigurasi master dan relasi data lewat query SQL baca-saja.',
+          'Tutup tiket hanya setelah alur kerja diverifikasi ulang di sisi pengguna.',
+        ],
+      },
+      {
+        id: 'board-alignment',
+        initial: '03',
+        role: 'Koordinasi Direksi',
+        topic: 'Komunikasi Stakeholder',
+        badge: 'Manajemen Proyek',
+        accent: 'mint',
+        title: 'Menerjemahkan temuan teknis menjadi keputusan di meja Direksi.',
+        excerpt:
+          'Jajaran pimpinan tidak butuh daftar istilah database; mereka butuh tahu unit mana yang siap, risikonya apa, dan keputusan apa yang diperlukan.',
+        body: [
+          'Implementasi sistem skala rumah sakit tidak pernah selesai hanya oleh tim IT. Perubahan kebiasaan kerja dan penyesuaian SOP membutuhkan dukungan kebijakan dari jajaran Direksi.',
+          'Laporan progres yang efektif memisahkan fakta lapangan menjadi tiga hal sederhana: capaian tiap unit, hambatan yang butuh keputusan manajemen, serta jadwal tindak lanjut tim lapangan.',
+          'Ketika komunikasi lintas level berjalan jernih, tim lapangan terlindungi dari kebingungan prioritas dan Direksi mendapat gambaran jujur kondisi sistem di lapangan.',
+        ],
+        takeaways: [
+          'Sajikan progres per unit secara ringkas dengan status kesiapan yang jelas.',
+          'Bawa opsi solusi saat melaporkan hambatan, bukan hanya daftar masalah.',
+          'Jaga keselarasan antara keputusan rapat Direksi dan eksekusi tim lapangan.',
+        ],
+      },
+    ],
+  },
   contact: {
     eyebrow: '06 · Kontak',
     title: 'Hubungi Saya',
@@ -478,6 +618,24 @@ export const id: Dictionary = {
       href: 'https://wa.me/6281394905300',
       external: true,
     },
+    copyEmail: 'Salin email',
+    copiedEmail: 'Email tersalin',
+    clockLabel: 'Waktu lokal',
+    faqTitle: 'Pertanyaan singkat',
+    faqs: [
+      {
+        q: 'Fokus peran apa yang sedang saya tangani saat ini?',
+        a: 'Saya fokus pada analisis sistem, implementasi operasional SIMRS di rumah sakit daerah, dukungan developer (termasuk investigasi SQL), serta koordinasi tim dan pemangku kepentingan.',
+      },
+      {
+        q: 'Apakah saya juga menangani pengembangan antarmuka web dan basis data?',
+        a: 'Ya. Selain pekerjaan implementasi lapangan, saya terbiasa membangun antarmuka dengan HTML, CSS, JavaScript, React, TypeScript, dan PHP serta bekerja dengan MySQL, PostgreSQL, SQLx, dan SQL Server.',
+      },
+      {
+        q: 'Kanal mana yang paling cepat untuk memulai diskusi?',
+        a: 'Untuk diskusi singkat atau koordinasi cepat, WhatsApp adalah jalur tercepat. Untuk kebutuhan detail proyek atau peluang kerja, silakan kirim email ke anugrahmramadhan@gmail.com.',
+      },
+    ],
     infoTitle: 'Detail Kontak',
     countLabel: '{count} Kanal',
     cards: [
@@ -507,6 +665,8 @@ export const id: Dictionary = {
   footer: {
     identity: 'Anugrah Muhammad Ramadhan · Bogor',
     copyright: 'Copyright © 2026 Anugrah Muhammad Ramadhan. All Rights Reserved.',
+    stickerText: 'system analyst · simrs · bogor · ',
+    giantWord: 'ANUGRAH',
     backToTop: {
       label: 'Kembali ke atas',
       href: '#hero',

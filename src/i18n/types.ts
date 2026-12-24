@@ -53,6 +53,23 @@ export interface AboutFact {
   value: string;
 }
 
+export interface AboutMorph {
+  frameLabel: string;
+  tabs: [string, string, string];
+  noteAuthor: string;
+  noteText: string;
+  sketchTitle: string;
+  sketchNodes: string[];
+  erdTitle: string;
+  erdTables: Array<{ name: string; fields: string[] }>;
+  uiTitle: string;
+  uiCity: string;
+  uiBadge: string;
+  uiHeadline: string;
+  uiSubline: string;
+  uiCards: Array<{ label: string; value: string }>;
+}
+
 export interface WorkFilterItem {
   id: WorkFilterId;
   label: string;
@@ -83,6 +100,13 @@ export interface WorkCard {
   wide?: boolean;
 }
 
+export interface PlaybookStep {
+  n: string;
+  title: string;
+  description: string;
+  tags: string[];
+}
+
 export interface ServiceRow {
   index: string;
   title: string;
@@ -102,6 +126,24 @@ export interface CareerEntry {
   company: string;
   period: string;
   scope: string;
+}
+
+export interface InsightNote {
+  id: string;
+  initial: string;
+  role: string;
+  topic: string;
+  badge: string;
+  title: string;
+  excerpt: string;
+  body: string[];
+  takeaways: string[];
+  accent: 'coral' | 'sky' | 'mint';
+}
+
+export interface ContactFaq {
+  q: string;
+  a: string;
 }
 
 export interface ContactCard {
@@ -172,6 +214,7 @@ export interface Dictionary {
     portraitAlt: string;
     portraitCaption: string;
     statement: StatementSegment[];
+    morph: AboutMorph;
     bioTitle: string;
     bio: BioPoint[];
     facts: AboutFact[];
@@ -199,6 +242,14 @@ export interface Dictionary {
       deliverablesHeading: string;
     };
     cards: WorkCard[];
+  };
+  playbook: {
+    eyebrow: string;
+    titleLead: string;
+    titleAccent: string;
+    intro: string;
+    hospitalTag: string;
+    steps: PlaybookStep[];
   };
   services: {
     eyebrow: string;
@@ -228,6 +279,17 @@ export interface Dictionary {
     };
     entries: CareerEntry[];
   };
+  insights: {
+    eyebrow: string;
+    titleLead: string;
+    titleAccent: string;
+    intro: string;
+    readMore: string;
+    closeLabel: string;
+    nextLabel: string;
+    takeawayHeading: string;
+    items: InsightNote[];
+  };
   contact: {
     eyebrow: string;
     title: string;
@@ -242,6 +304,11 @@ export interface Dictionary {
       href: string;
       external: boolean;
     };
+    copyEmail: string;
+    copiedEmail: string;
+    clockLabel: string;
+    faqTitle: string;
+    faqs: ContactFaq[];
     infoTitle: string;
     countLabel: string;
     cards: ContactCard[];
@@ -249,6 +316,8 @@ export interface Dictionary {
   footer: {
     identity: string;
     copyright: string;
+    stickerText: string;
+    giantWord: string;
     backToTop: {
       label: string;
       href: string;

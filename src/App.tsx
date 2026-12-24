@@ -5,11 +5,14 @@ import { PresenceLayer } from './components/Hero/PresenceLayer';
 import { Marquee } from './components/Marquee';
 import { AboutSection } from './components/sections/AboutSection';
 import { WorkSection } from './components/sections/WorkSection';
+import { PlaybookSection } from './components/sections/PlaybookSection';
 import { ServicesSection } from './components/sections/ServicesSection';
 import { SkillsSection } from './components/sections/SkillsSection';
 import { CareerSection } from './components/sections/CareerSection';
+import { InsightsSection } from './components/sections/InsightsSection';
 import { ContactSection } from './components/sections/ContactSection';
 import { Footer } from './components/sections/Footer';
+import { DOMAIN_MARQUEE_WORDS } from './data/site';
 import { useMediaFlags } from './hooks/useMediaFlags';
 import { usePresence } from './hooks/usePresence';
 import { useScrollReveal } from './hooks/useScrollReveal';
@@ -57,10 +60,13 @@ export default function App() {
         />
         <Marquee />
         <AboutSection />
+        <Marquee tone="ink" items={DOMAIN_MARQUEE_WORDS} />
         <WorkSection />
+        <PlaybookSection />
         <ServicesSection />
         <SkillsSection />
         <CareerSection />
+        <InsightsSection />
         <ContactSection />
       </main>
       <Footer />

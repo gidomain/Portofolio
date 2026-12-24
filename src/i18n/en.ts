@@ -81,6 +81,32 @@ export const en: Dictionary = {
       { text: 'team workflows', accent: true },
       { text: ' to coordination with hospital leadership.' },
     ],
+    morph: {
+      frameLabel: 'Frame 01 / simrs-flow',
+      tabs: ['01 Clinical Flow', '02 ERD & SQL', '03 SIMRS UI'],
+      noteAuthor: 'Rafi · System Analyst',
+      noteText: 'Map real field handoffs first, then align configuration and SQL schema.',
+      sketchTitle: 'Cross-unit handoff map (generic model)',
+      sketchNodes: ['Registration', 'Clinic / ER', 'Pharmacy & Lab', 'Cashier & Reports'],
+      erdTitle: 'Operational module relations (conceptual)',
+      erdTables: [
+        { name: 'visits', fields: ['visit_id PK', 'unit_id FK', 'service_status'] },
+        { name: 'procedures', fields: ['proc_id PK', 'visit_id FK', 'tariff_code'] },
+        { name: 'billing', fields: ['invoice_id PK', 'visit_id FK', 'payment_state'] },
+        { name: 'audit_log', fields: ['log_id PK', 'unit_actor', 'recorded_at'] },
+      ],
+      uiTitle: 'SIMRS Rollout Console',
+      uiCity: 'Bogor · WIB',
+      uiBadge: '6-Hospital Field Model',
+      uiHeadline: 'Cutover Ready',
+      uiSubline: 'Clinical units, databases, and field support moving in step.',
+      uiCards: [
+        { label: 'Scope', value: '6 RSUD' },
+        { label: 'Databases', value: 'SQL · PG' },
+        { label: 'Coverage', value: '24 / 7' },
+        { label: 'Reporting', value: 'Board' },
+      ],
+    },
     bioTitle: 'Short notes',
     bio: [
       {
@@ -305,6 +331,44 @@ export const en: Dictionary = {
       },
     ],
   },
+  playbook: {
+    eyebrow: 'Playbook · Field Method',
+    titleLead: 'From unit mapping',
+    titleAccent: 'to live cutover.',
+    intro:
+      'Four practical stages I follow when leading hospital SIMRS rollouts so operational transitions stay steady without disrupting patient care.',
+    hospitalTag: 'Field sites: RSUD Ciawi · Bekasi · Cibinong · Kanjuruhan · Genteng · Blambangan',
+    steps: [
+      {
+        n: '01',
+        title: 'Field Workflow Mapping',
+        description:
+          'Sit with registration, clinical, support, and billing operators to document how work actually moves between desks before locking configuration.',
+        tags: ['unit observation', 'workflow map', 'gap analysis'],
+      },
+      {
+        n: '02',
+        title: 'Configuration & SQL Verification',
+        description:
+          'Align module settings, verify relational table integrity, and isolate data anomalies with developers ahead of cutover day.',
+        tags: ['SQL Server', 'PostgreSQL', 'MySQL · SQLx'],
+      },
+      {
+        n: '03',
+        title: 'On-Site Rollout & Team Guidance',
+        description:
+          'Coordinate field staff at high-traffic units during go-live, resolving operational friction on the floor so patient queues keep moving.',
+        tags: ['field lead', 'user support', '24/7 transition'],
+      },
+      {
+        n: '04',
+        title: 'Board Reporting & Stabilization',
+        description:
+          'Translate field progress, blockers, and technical follow-ups into clear updates for hospital executive boards until daily operations settle.',
+        tags: ['executive briefing', 'developer support', 'steady ops'],
+      },
+    ],
+  },
   services: {
     eyebrow: '03 · Services',
     title: 'Services',
@@ -458,6 +522,82 @@ export const en: Dictionary = {
       },
     ],
   },
+  insights: {
+    eyebrow: 'Field Notes · Insights',
+    titleLead: 'Lessons from',
+    titleAccent: 'live rollouts.',
+    intro:
+      'Three field notes on keeping regional hospital systems reliable under real operational pressure. Select any note to read the full breakdown.',
+    readMore: 'Read note',
+    closeLabel: 'Close note',
+    nextLabel: 'Next note',
+    takeawayHeading: 'Practical takeaways',
+    items: [
+      {
+        id: 'handoff',
+        initial: '01',
+        role: 'SIMRS Implementation',
+        topic: 'Cross-Unit Handoffs',
+        badge: 'Field Note',
+        accent: 'coral',
+        title: 'SIMRS rollouts rarely stall in code — they stall at unit handoffs.',
+        excerpt:
+          'A module can pass every meeting demo and still jam on day one if adjacent units disagree on who updates which status.',
+        body: [
+          'In regional public hospitals, a single visit crosses registration, clinics, labs, pharmacy, and billing at different speeds. If those units hold mismatched status assumptions, the interface feels slow even when the server is healthy.',
+          'That is why pre-cutover work starts on the floor: documenting who enters each record, when status transitions fire, and what fallback path operators follow during peak queues.',
+          'Once unit leads and front-line staff agree on the handoff sequence, SIMRS configuration clicks into place and first-week resistance drops sharply.',
+        ],
+        takeaways: [
+          'Observe real desk routines before freezing module configuration.',
+          'Clarify data ownership at every handoff to avoid duplicate entry.',
+          'Place hands-on support at high-volume units during early transition.',
+        ],
+      },
+      {
+        id: 'sql-triage',
+        initial: '02',
+        role: 'Support Developer',
+        topic: 'Data & SQL Triage',
+        badge: 'Technical Triage',
+        accent: 'sky',
+        title: 'Separate data anomalies from code defects before escalating to developers.',
+        excerpt:
+          'Peak-hour hospital reports often sound like application bugs when the real cause sits in master tariffs, unit mapping, or record states.',
+        body: [
+          'When clinics are full, staff report what looks wrong on screen or on a printed slip. Forwarding raw screenshots without context stalls both the hospital desk and the engineering queue.',
+          'By capturing exact steps from operators and inspecting relational records directly with SQL across PostgreSQL, MySQL, or SQL Server, you can tell configuration drift apart from genuine software bugs.',
+          'Clear upfront triage shortens turnaround time and prevents rushed patches that mask underlying master-data issues.',
+        ],
+        takeaways: [
+          'Record concrete reproduction steps from unit staff before escalating.',
+          'Verify master data and table links using read-only SQL checks.',
+          'Close tickets only after operators confirm the fix in daily flow.',
+        ],
+      },
+      {
+        id: 'board-alignment',
+        initial: '03',
+        role: 'Board Coordination',
+        topic: 'Stakeholder Alignment',
+        badge: 'Project Delivery',
+        accent: 'mint',
+        title: 'Turn technical findings into clear operational decisions for hospital boards.',
+        excerpt:
+          'Hospital directors do not need database jargon — they need to know which units are ready, what blocks transition, and which decision unblocks it.',
+        body: [
+          'Hospital-wide rollouts cannot succeed through IT effort alone. Adjusting daily routines and SOPs requires visible backing from executive leadership.',
+          'Effective progress reviews group field realities into three plain points: unit readiness, blockers requiring management decisions, and the field team follow-up schedule.',
+          'When reporting stays concrete and honest, field staff get clear priorities and leadership gains an accurate view of rollout health.',
+        ],
+        takeaways: [
+          'Report readiness per unit with clear, non-technical status markers.',
+          'Bring actionable options whenever raising a rollout blocker.',
+          'Keep board decisions tightly synced with daily field execution.',
+        ],
+      },
+    ],
+  },
   contact: {
     eyebrow: '06 · Contact',
     title: 'Get in Touch',
@@ -477,6 +617,24 @@ export const en: Dictionary = {
       href: 'https://wa.me/6281394905300',
       external: true,
     },
+    copyEmail: 'Copy email',
+    copiedEmail: 'Email copied',
+    clockLabel: 'Local time',
+    faqTitle: 'Quick answers',
+    faqs: [
+      {
+        q: 'What kind of roles and systems do I focus on right now?',
+        a: 'My main focus is system analysis, regional hospital SIMRS operational rollouts, developer support including SQL troubleshooting, and cross-unit stakeholder coordination.',
+      },
+      {
+        q: 'Do I also work on web interfaces and databases?',
+        a: 'Yes. Alongside field implementation, I build web interfaces with HTML, CSS, JavaScript, React, TypeScript, and PHP, and work with MySQL, PostgreSQL, SQLx, and SQL Server.',
+      },
+      {
+        q: 'What is the fastest way to start a conversation?',
+        a: 'WhatsApp is fastest for quick coordination. For detailed project briefs or role discussions, email anugrahmramadhan@gmail.com directly.',
+      },
+    ],
     infoTitle: 'Contact Details',
     countLabel: '{count} Channels',
     cards: [
@@ -506,6 +664,8 @@ export const en: Dictionary = {
   footer: {
     identity: 'Anugrah Muhammad Ramadhan · Bogor',
     copyright: 'Copyright © 2026 Anugrah Muhammad Ramadhan. All Rights Reserved.',
+    stickerText: 'system analyst · simrs · bogor · ',
+    giantWord: 'ANUGRAH',
     backToTop: {
       label: 'Back to top',
       href: '#hero',

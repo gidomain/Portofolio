@@ -1,55 +1,142 @@
+import { useEffect, useState } from 'react';
 import { CONTACT_LINKS } from '../../data/site';
 import { dict, formatCount } from '../../i18n';
 import { ChannelIcon } from '../icons/ChannelIcon';
 import { Eyebrow } from '../SectionHead';
 
+function formatWibClock(): string {
+  try {
+    return new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'Asia/Jakarta',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+    }).format(new Date());
+  } catch {
+    return '';
+  }
+}
+
 export function ContactSection() {
   const contact = dict.contact;
+  const [copied, setCopied] = useState(false);
+  const [openFaq, setOpenFaq] = useState<number>(0);
+  const [clock, setClock] = useState(() => formatWibClock());
+
+  useEffect(() => {
+    const tick = (): void => setClock(formatWibClock());
+    const id = window.setInterval(tick, 30_000);
+    return () => window.clearInterval(id);
+  }, []);
+
+  const handleCopyEmail = async (email: string): Promise<void> => {
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(email);
+        setCopied(true);
+        window.setTimeout(() => setCopied(false), 2200);
+      }
+    } catch {
+      /* clipboard permission unavailable */
+    }
+  };
 
   return (
     <section className="section section--contact contact" id="contact">
       <div className="container">
-        <div className="contact-cta" data-reveal>
-          <Eyebrow>{contact.eyebrow}</Eyebrow>
+        <div className="contact-layout">
+          <div className="contact-cta" data-reveal>
+            <Eyebrow>{contact.eyebrow}</Eyebrow>
 
-          <h2 className="contact-headline">
-            {contact.headline.map((line) => (
-              <span
-                key={line.text}
-                className={`contact-headline__line${
-                  line.accent ? ' contact-headline__line--accent' : ''
-                }`}
+            <h2 className="contact-headline">
+              {contact.headline.map((line) => (
+                <span
+                  key={line.text}
+                  className={`contact-headline__line${
+                    line.accent ? ' contact-headline__line--accent' : ''
+                  }`}
+                >
+                  {line.text}
+                </span>
+              ))}
+            </h2>
+
+            <p className="contact-intro">{contact.intro}</p>
+
+            <div className="contact-actions">
+              <a
+                className="cta-btn cta-btn--primary"
+                href={contact.primaryCta.href}
               >
-                {line.text}
-              </span>
-            ))}
-          </h2>
+                {contact.primaryCta.label}
+                <span className="cta-btn__icon" aria-hidden="true">
+                  ↗
+                </span>
+              </a>
+              <a
+                className="cta-btn cta-btn--ghost"
+                href={contact.secondaryCta.href}
+                target={contact.secondaryCta.external ? '_blank' : undefined}
+                rel={
+                  contact.secondaryCta.external
+                    ? 'noopener noreferrer'
+                    : undefined
+                }
+              >
+                {contact.secondaryCta.label}
+                <span className="cta-btn__icon" aria-hidden="true">
+                  ↗
+                </span>
+              </a>
+            </div>
+          </div>
 
-          <p className="contact-intro">{contact.intro}</p>
-
-          <div className="contact-actions">
-            <a
-              className="cta-btn cta-btn--primary"
-              href={contact.primaryCta.href}
-            >
-              {contact.primaryCta.label}
-              <span className="cta-btn__icon" aria-hidden="true">
-                &#8599;
-              </span>
-            </a>
-            <a
-              className="cta-btn cta-btn--ghost"
-              href={contact.secondaryCta.href}
-              target={contact.secondaryCta.external ? '_blank' : undefined}
-              rel={
-                contact.secondaryCta.external ? 'noopener noreferrer' : undefined
-              }
-            >
-              {contact.secondaryCta.label}
-              <span className="cta-btn__icon" aria-hidden="true">
-                &#8599;
-              </span>
-            </a>
+          <div className="contact-faq" data-reveal>
+            <p className="contact-faq__title">{contact.faqTitle}</p>
+            <div className="faq-list">
+              {contact.faqs.map((item, index) => {
+                const isOpen = openFaq === index;
+                return (
+                  <div
+                    className={`faq-item${isOpen ? ' is-open' : ''}`}
+                    key={item.q}
+                  >
+                    <h3>
+                      <button
+                        type="button"
+                        aria-expanded={isOpen}
+                        aria-controls={`faq-panel-${index}`}
+                        onClick={() => setOpenFaq(isOpen ? -1 : index)}
+                      >
+                        <span>{item.q}</span>
+                        <span className="faq-plus" aria-hidden="true">
+                          <svg
+                            width="16"
+                            height="16"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="1.9"
+                            strokeLinecap="round"
+                            focusable="false"
+                          >
+                            <path d="M12 5v14M5 12h14" />
+                          </svg>
+                        </span>
+                      </button>
+                    </h3>
+                    <div
+                      id={`faq-panel-${index}`}
+                      className="faq-panel"
+                      role="region"
+                      hidden={!isOpen}
+                    >
+                      <p>{item.a}</p>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
           </div>
         </div>
 
@@ -85,8 +172,28 @@ export function ContactSection() {
                   <div className="contact-card__body">
                     <span className="contact-card__label">{card.label}</span>
                     {value}
+                    {card.id === 'location' && clock ? (
+                      <span className="contact-card__clock">
+                        <i aria-hidden="true" />
+                        {contact.clockLabel}: {clock} WIB
+                      </span>
+                    ) : null}
                     {card.note ? (
                       <span className="contact-card__note">{card.note}</span>
+                    ) : null}
+                    {card.id === 'email' ? (
+                      <>
+                        <button
+                          type="button"
+                          className={`contact-copy${copied ? ' is-done' : ''}`}
+                          onClick={() => void handleCopyEmail(card.value)}
+                        >
+                          {copied ? contact.copiedEmail : contact.copyEmail}
+                        </button>
+                        <span className="sr-only" aria-live="polite">
+                          {copied ? contact.copiedEmail : ''}
+                        </span>
+                      </>
                     ) : null}
                   </div>
                 </li>

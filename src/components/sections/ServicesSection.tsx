@@ -15,7 +15,12 @@ export function ServicesSection() {
 
         <div className="services-list">
           {services.rows.map((row) => (
-            <article className="service-row" key={row.index} data-reveal>
+            <article
+              className="service-row"
+              key={row.index}
+              tabIndex={0}
+              data-reveal
+            >
               <span className="service-row__index" aria-hidden="true">
                 {row.index}
               </span>
@@ -33,6 +38,20 @@ export function ServicesSection() {
                   ))}
                 </ul>
               </div>
+              <span className="service-row__ico" aria-hidden="true">
+                <svg
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                  focusable="false"
+                >
+                  <path d="M12 5v14M5 12h14" />
+                </svg>
+              </span>
             </article>
           ))}
         </div>

@@ -63,3 +63,16 @@ export const MARQUEE_WORDS = [
   'PostgreSQL',
   'SQL Server',
 ] as const;
+
+export const DOMAIN_MARQUEE_WORDS = [
+  'SIMRS',
+  'System Analysis',
+  'Workflow Mapping',
+  'PostgreSQL',
+  'SQL Server',
+  'MySQL',
+  'SQLx',
+  'Hospital Cutover',
+  'Stakeholder Alignment',
+  'Developer Support',
+] as const;
