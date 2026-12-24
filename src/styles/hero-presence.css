@@ -1116,3 +1116,15 @@
   -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 72%, rgba(0, 0, 0, 0.35) 90%, transparent 100%);
   mask-image: linear-gradient(to bottom, #000 0%, #000 72%, rgba(0, 0, 0, 0.35) 90%, transparent 100%);
 }
+/* Light/Dark navbar & badge guard */
+.pcur--you.is-flip-y .pcur__chip {
+  top: auto;
+  bottom: 20px;
+  border-radius: 999px;
+}
+
+.pcur--you.is-flip.is-flip-y .pcur__chip {
+  left: auto;
+  right: 8px;
+  border-radius: 999px;
+}

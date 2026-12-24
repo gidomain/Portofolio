@@ -766,13 +766,18 @@ export function createPresenceEngine({
       youX += (pointerX - youX) * follow;
       youY += (pointerY - youY) * follow;
       youCur.style.transform = `translate3d(${(youX + 4).toFixed(1)}px, ${(youY + 4).toFixed(1)}px, 0)`;
-      const yRoom = window.innerWidth - youX - 18 - youCw;
-      if (!youFlip && yRoom < 8) {
+      const yRoom = window.innerWidth - youX - 24 - youCw;
+      if (!youFlip && yRoom < 28) {
         youFlip = true;
         youCur.classList.add('is-flip');
-      } else if (youFlip && yRoom > 28) {
+      } else if (youFlip && yRoom > 56) {
         youFlip = false;
         youCur.classList.remove('is-flip');
+      }
+      if (youY < 76) {
+        youCur.classList.add('is-flip-y');
+      } else {
+        youCur.classList.remove('is-flip-y');
       }
       const yBottom = window.innerHeight - youY;
       if (!youFlipY && yBottom < 48) {
