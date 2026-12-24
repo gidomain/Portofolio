@@ -34,6 +34,7 @@ export function createScrollScrub(
   let current = 0;
   let running = false;
   let rafId = 0;
+  let lastFrameTime = 0;
   let destroyed = false;
   let pinned = false;
   let heroTop = 0;
@@ -95,9 +96,12 @@ export function createScrollScrub(
     }
   }
 
-  function frame(): void {
+  function frame(now: number = performance.now()): void {
     if (destroyed) return;
-    current += (target - current) * 0.22;
+    const dt = lastFrameTime ? Math.min(Math.max((now - lastFrameTime) / 1000, 0.001), 0.05) : 1 / 60;
+    lastFrameTime = now;
+    const alpha = 1 - Math.exp(-18 * dt);
+    current += (target - current) * alpha;
     apply(current);
     if (Math.abs(target - current) > 0.0005) {
       rafId = requestAnimationFrame(frame);
@@ -106,6 +110,7 @@ export function createScrollScrub(
       apply(current);
       running = false;
       rafId = 0;
+      lastFrameTime = 0;
     }
   }
 
