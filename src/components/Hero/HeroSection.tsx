@@ -60,12 +60,20 @@ export function HeroSection({ reduced, mobile }: HeroSectionProps) {
 
         <figure className="vh-portrait">
           <div className="vh-portrait__inner">
-            <img
-              src={asset(aboutContent.image)}
-              alt="Anugrah Muhammad Ramadhan"
-              width={1024}
-              height={1536}
-            />
+            <picture>
+              <source
+                srcSet={asset(aboutContent.imageWebp)}
+                type="image/webp"
+              />
+              <img
+                src={asset(aboutContent.image)}
+                alt="Anugrah Muhammad Ramadhan"
+                width={1024}
+                height={1536}
+                fetchPriority="high"
+                decoding="async"
+              />
+            </picture>
           </div>
         </figure>
 

@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,400&display=swap');
 
 /* Self-hosted display + mono fonts (served from public/fonts, no external request) */
 @font-face {
@@ -18,17 +18,54 @@
 }
 
 :root {
-  /* Hero / presence palette */
-  --vh-ink: #0c0d0b;
-  --vh-bone: #ecebe4;
-  --vh-lime: #c6f24e;
-  --vh-muted: #a4a39a;
-  --vh-dim: #6f6e66;
-  --vh-display: "Big Shoulders", "Arial Narrow", Impact, sans-serif;
-  --vh-mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
-  --vh-gutter: clamp(20px, 3.4vw, 64px);
+  color-scheme: dark;
 
-  /* Legacy palette */
-  --legacy-olive: rgb(82, 83, 53);
-  --legacy-blue: #3a6cf4;
+  /* Surfaces */
+  --bg-ink: #0c0d0b;
+  --bg-elevated: #141512;
+  --bg-card: #181a16;
+  --ink: #0c0d0b;
+  --ink-2: #141512;
+  --ink-3: #1c1d1a;
+  --ink-4: #262823;
+  --bone: #ecebe4;
+
+  /* Lines */
+  --line: rgba(236, 235, 228, 0.12);
+  --line-2: rgba(236, 235, 228, 0.22);
+  --border-subtle: var(--line);
+  --border-strong: var(--line-2);
+
+  /* Type colours */
+  --text-primary: #ecebe4;
+  --text-muted: #a4a39a;
+  --text-dim: #6f6e66;
+  --muted: #a4a39a;
+  --dim: #6f6e66;
+
+  /* Accents (used sparingly) */
+  --accent: #c6f24e;
+  --lime: #c6f24e;
+  --lime-deep: #a9d72c;
+  --coral: #ff6b4a;
+  --sky: #4fb3ff;
+  --amber: #ffc23d;
+  --mint: #3ee0a1;
+
+  /* Families */
+  --f-display: 'Big Shoulders', 'Arial Narrow', Impact, sans-serif;
+  --f-mono: 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace;
+  --f-body: 'Poppins', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  /* Rhythm */
+  --container-max: 1800px;
+  --max: 1800px;
+  --gutter: clamp(20px, 3.4vw, 64px);
+  --section-py: clamp(72px, 10vw, 128px);
+  --header-h: 84px;
+  --hdr: 84px;
+  --fs-h2: clamp(48px, 6.4vw, 124px);
+  --fs-h3: clamp(24px, 2vw, 34px);
+  --fs-lead: clamp(18px, 1.3vw, 22px);
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
 }

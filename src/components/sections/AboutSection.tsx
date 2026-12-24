@@ -3,63 +3,78 @@ import { aboutContent, asset } from '../../data/portfolio';
 
 export function AboutSection() {
   return (
-    <section className="about" id="about">
-      <div className="title reveal">
-        <h2
-          className="section-title"
-          data-aos="fade-up"
-          data-aos-duration="1000"
-        >
-          {aboutContent.title}
-        </h2>
-      </div>
-      <div className="content">
-        <div className="column col-left reveal">
-          <div
-            className="img-card"
-            data-aos="fade-right"
-            data-aos-duration="2000"
-            data-aos-delay="200"
-          >
-            <img src={asset(aboutContent.image)} alt="" />
-          </div>
-        </div>
-        <div className="column col-right reveal">
-          <h2
-            className="content-title"
-            data-aos="fade-left"
-            data-aos-duration="1000"
-            data-aos-delay="200"
-          >
-            {aboutContent.heading}
-          </h2>
-          <p
-            className="paragraph-text"
-            data-aos="flip-up"
-            data-aos-duration="1000"
-            data-aos-delay="400"
-          >
-            {aboutContent.paragraphs.map((paragraph, index) => (
-              <Fragment key={index}>
-                {paragraph}
-                {index < aboutContent.paragraphs.length - 1 && (
-                  <>
-                    <br />
-                    <br />
-                  </>
-                )}
-              </Fragment>
-            ))}
+    <section className="section about" id="about">
+      <div className="container">
+        <div className="section-head" data-reveal>
+          <p className="eyebrow">
+            <span className="eyebrow__marker" aria-hidden="true">
+              //
+            </span>
+            {aboutContent.eyebrow.replace(/^\/\/\s*/, '')}
           </p>
-          <a
-            href={aboutContent.buttonHref}
-            className="btn"
-            data-aos="zoom-out-left"
-            data-aos-duration="1000"
-            data-aos-delay="600"
-          >
-            {aboutContent.buttonLabel}
-          </a>
+          <h2 className="section-title">{aboutContent.title}</h2>
+        </div>
+
+        <p className="about-statement">
+          {aboutContent.statement.map((segment, index) => (
+            <Fragment key={index}>
+              {segment.accent ? (
+                <span className="is-accent">{segment.text}</span>
+              ) : (
+                segment.text
+              )}
+            </Fragment>
+          ))}
+        </p>
+
+        <div className="about-grid">
+          <figure className="about-figure" data-reveal="fade-right">
+            <div className="about-figure__frame">
+              <div className="about-figure__media">
+                <picture>
+                  <source
+                    srcSet={asset(aboutContent.imageWebp)}
+                    type="image/webp"
+                  />
+                  <img
+                    src={asset(aboutContent.image)}
+                    alt="Anugrah Muhammad Ramadhan"
+                    width={1024}
+                    height={1536}
+                    loading="lazy"
+                    decoding="async"
+                  />
+                </picture>
+              </div>
+            </div>
+            <figcaption className="about-figure__caption">
+              {aboutContent.portraitCaption}
+            </figcaption>
+          </figure>
+
+          <div className="about-body" data-reveal="fade-left">
+            <p className="about-body__label">{aboutContent.bioTitle}</p>
+
+            <ol className="about-bio">
+              {aboutContent.bio.map((point) => (
+                <li className="about-bio__item" key={point.index}>
+                  <span className="about-bio__index" aria-hidden="true">
+                    {point.index}
+                  </span>
+                  <p className="about-bio__text">{point.text}</p>
+                </li>
+              ))}
+            </ol>
+
+            <dl className="about-facts">
+              {aboutContent.facts.map((fact) => (
+                <div className="about-fact" key={fact.label}>
+                  <dt>{fact.label}</dt>
+                  <dd>{fact.value}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
         </div>
       </div>
     </section>

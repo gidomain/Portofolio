@@ -2,41 +2,93 @@ import { contactContent } from '../../data/portfolio';
 
 export function ContactSection() {
   return (
-    <section className="contact" id="contact">
-      <div className="title reveal">
-        <h2 className="section-title">{contactContent.title}</h2>
-      </div>
-      <div className="content">
-        <div className="row">
-          {contactContent.cards.map((card) => (
-            <div className="card reveal" key={card.title}>
-              <div className="contact-icon">
-                <i className={card.icon} />
-              </div>
-              <div className="info">
-                <h3>{card.title}</h3>
-                <span>{card.value}</span>
-              </div>
-            </div>
-          ))}
+    <section className="section section--contact contact" id="contact">
+      <div className="container">
+        <div className="contact-cta" data-reveal>
+          <p className="eyebrow">
+            <span className="eyebrow__marker" aria-hidden="true">
+              //
+            </span>
+            {contactContent.eyebrow.replace(/^\/\/\s*/, '')}
+          </p>
+
+          <h2 className="contact-headline">
+            {contactContent.headline.map((line) => (
+              <span
+                key={line.text}
+                className={`contact-headline__line${
+                  line.accent ? ' contact-headline__line--accent' : ''
+                }`}
+              >
+                {line.text}
+              </span>
+            ))}
+          </h2>
+
+          <p className="contact-intro">{contactContent.intro}</p>
+
+          <div className="contact-actions">
+            <a
+              className="cta-btn cta-btn--primary"
+              href={contactContent.primaryCta.href}
+            >
+              {contactContent.primaryCta.label}
+              <span className="cta-btn__icon" aria-hidden="true">
+                &#8599;
+              </span>
+            </a>
+            <a
+              className="cta-btn cta-btn--ghost"
+              href={contactContent.secondaryCta.href}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {contactContent.secondaryCta.label}
+              <span className="cta-btn__icon" aria-hidden="true">
+                &#8599;
+              </span>
+            </a>
+          </div>
         </div>
 
-        {/* Former nested <section id="contact"> merged here: one id, content kept */}
-        <div className="contact-extra">
-          <div className="title">
-            <h2 data-aos="fade-up">{contactContent.contactListTitle}</h2>
+        <div className="contact-info">
+          <div className="contact-info__head">
+            <h3 className="contact-info__title">{contactContent.infoTitle}</h3>
+            <span className="contact-info__count">
+              {String(contactContent.cards.length).padStart(2, '0')} Kanal
+            </span>
           </div>
-          <ul data-aos="fade-up">
-            {contactContent.contactList.map((item, index) => (
-              <li key={index}>
-                <i className={item.icon} />{' '}
-                {item.link ? (
-                  <a href={item.link.href}>{item.link.label}</a>
-                ) : (
-                  item.text
-                )}
-              </li>
-            ))}
+
+          <ul className="contact-grid">
+            {contactContent.cards.map((card) => {
+              const value = card.href ? (
+                <a
+                  className="contact-card__value"
+                  href={card.href}
+                  target={card.external ? '_blank' : undefined}
+                  rel={card.external ? 'noopener noreferrer' : undefined}
+                >
+                  {card.value}
+                </a>
+              ) : (
+                <span className="contact-card__value">{card.value}</span>
+              );
+
+              return (
+                <li className="contact-card" key={card.label}>
+                  <span className="contact-card__icon" aria-hidden="true">
+                    <i className={card.icon} />
+                  </span>
+                  <div className="contact-card__body">
+                    <span className="contact-card__label">{card.label}</span>
+                    {value}
+                    {card.note ? (
+                      <span className="contact-card__note">{card.note}</span>
+                    ) : null}
+                  </div>
+                </li>
+              );
+            })}
           </ul>
         </div>
       </div>

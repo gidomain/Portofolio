@@ -15,11 +15,14 @@ const AMBIENT_SELECTOR = [
   '.vh-btn',
   '.vh-socials a',
   '.section-title',
-  '.content-title',
-  '.services .card',
-  '.work .card',
-  '.contact .card',
-  '.contact li',
+  '.skills-heading',
+  '.work-card',
+  '.service-row',
+  '.skill-card',
+  '.career-row',
+  '.contact-headline',
+  '.contact-card',
+  '.cta-btn',
 ].join(',');
 
 const clamp = (v: number, min: number, max: number): number =>

@@ -123,6 +123,12 @@
     will-change: transform;
 }
 
+.vh-portrait__inner picture{
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
 .vh-portrait__inner img{
     display: block;
     width: 100%;

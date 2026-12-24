@@ -2,63 +2,40 @@ import { skillsContent } from '../../data/portfolio';
 
 export function SkillsSection() {
   return (
-    <section className="skills" id="skills">
-      <div className="title">
-        <h2
-          className="section-title"
-          data-aos="fade-up"
-          data-aos-duration="1000"
-        >
-          {skillsContent.title}
-        </h2>
-      </div>
-      <div className="content">
-        <div className="column col-left">
-          <h2
-            className="content-title"
-            data-aos="fade-right"
-            data-aos-duration="1000"
-            data-aos-delay="200"
-          >
-            {skillsContent.heading}
-          </h2>
-          <div
-            className="paragraph-text"
-            data-aos="flip-down"
-            data-aos-duration="1000"
-            data-aos-delay="300"
-          >
-            {skillsContent.paragraph}
-          </div>
-          <a
-            href={skillsContent.buttonHref}
-            className="btn"
-            data-aos="zoom-in-right"
-            data-aos-duration="1000"
-            data-aos-delay="400"
-          >
-            {skillsContent.buttonLabel}
-          </a>
+    <section className="section skills" id="skills">
+      <div className="container">
+        <div className="section-head" data-reveal>
+          <p className="eyebrow">
+            <span className="eyebrow__marker" aria-hidden="true">
+              //
+            </span>
+            {skillsContent.eyebrow.replace(/^\/\/\s*/, '')}
+          </p>
+          <h2 className="section-title">{skillsContent.title}</h2>
         </div>
-        <div className="column col-right">
-          {skillsContent.bars.map((bar) => (
-            <div className="bar" key={bar.name}>
-              <div
-                className="info"
-                data-aos="flip-up"
-                data-aos-duration="1000"
-                data-aos-delay={bar.infoDelay}
-              >
-                <span>{bar.name}</span>
-                <span>{bar.percent}%</span>
+
+        <div className="skills-top" data-reveal>
+          <h3 className="skills-heading">{skillsContent.heading}</h3>
+          <p className="skills-summary">{skillsContent.summary}</p>
+        </div>
+
+        <div className="skills-grid">
+          {skillsContent.groups.map((group) => (
+            <article className="skill-card" key={group.index} data-reveal>
+              <div className="skill-card__head">
+                <span className="skill-card__index" aria-hidden="true">
+                  {group.index}
+                </span>
+                <h3 className="skill-card__title">{group.title}</h3>
               </div>
-              <div
-                className={`line ${bar.className}`}
-                data-aos="zoom-in-right"
-                data-aos-duration="1000"
-                data-aos-delay={bar.lineDelay}
-              />
-            </div>
+              <ul className="skill-card__items" aria-label={group.title}>
+                {group.items.map((item) => (
+                  <li className="skill-chip" key={item}>
+                    {item}
+                  </li>
+                ))}
+              </ul>
+            </article>
           ))}
         </div>
       </div>

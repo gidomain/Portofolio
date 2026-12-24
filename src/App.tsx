@@ -1,10 +1,12 @@
 import { useRef } from 'react';
 import { Header } from './components/Header';
 import { HeroSection } from './components/Hero/HeroSection';
+import { Marquee } from './components/Marquee';
 import { AboutSection } from './components/sections/AboutSection';
-import { SkillsSection } from './components/sections/SkillsSection';
-import { ServicesSection } from './components/sections/ServicesSection';
 import { WorkSection } from './components/sections/WorkSection';
+import { ServicesSection } from './components/sections/ServicesSection';
+import { SkillsSection } from './components/sections/SkillsSection';
+import { CareerSection } from './components/sections/CareerSection';
 import { ContactSection } from './components/sections/ContactSection';
 import { Footer } from './components/sections/Footer';
 import { useMediaFlags } from './hooks/useMediaFlags';
@@ -12,6 +14,7 @@ import { useScrollReveal } from './hooks/useScrollReveal';
 import './styles/tokens.css';
 import './styles/base.css';
 import './styles/hero-presence.css';
+import './styles/sections.css';
 
 export default function App() {
   const { reduced, mobile } = useMediaFlags();
@@ -25,10 +28,12 @@ export default function App() {
       <Header />
       <main ref={contentRef}>
         <HeroSection reduced={reduced} mobile={mobile} />
+        <Marquee />
         <AboutSection />
-        <SkillsSection />
-        <ServicesSection />
         <WorkSection />
+        <ServicesSection />
+        <SkillsSection />
+        <CareerSection />
         <ContactSection />
       </main>
       <Footer />

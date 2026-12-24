@@ -1,6 +1,7 @@
 import { useLayoutEffect, type RefObject } from 'react';
 
 const REVEAL_EASING = 'cubic-bezier(0.22, 1, 0.36, 1)';
+const REVEAL_SELECTOR = '[data-aos], [data-reveal]';
 
 function revealFrom(type: string): string {
   switch (type) {
@@ -29,10 +30,27 @@ function revealFrom(type: string): string {
   }
 }
 
+function readType(el: HTMLElement): string {
+  return el.dataset.aos || el.dataset.reveal || 'fade-up';
+}
+
+function showNow(el: HTMLElement): void {
+  el.style.opacity = '1';
+  el.style.transform = 'none';
+}
+
+function clear(el: HTMLElement): void {
+  el.style.opacity = '';
+  el.style.transform = '';
+}
+
 /**
- * Lightweight AOS replacement: IntersectionObserver + WAAPI, no dependency.
- * Honors `data-aos`, `data-aos-duration`, `data-aos-delay` on legacy sections.
- * Skips everything (content stays visible) when reduced motion is requested.
+ * Lightweight AOS replacement: IntersectionObserver + WAAPI, no dependency,
+ * no React state. Handles `[data-reveal]` and legacy `[data-aos]` elements.
+ * Anything already inside or above the viewport at mount, after an anchor
+ * jump, or after any instant scroll is revealed immediately (opacity 1,
+ * transform none) so content can never stay stuck invisible. Reduced motion
+ * skips animation entirely.
  */
 export function useScrollReveal(
   rootRef: RefObject<HTMLElement | null>,
@@ -42,54 +60,134 @@ export function useScrollReveal(
     const root = rootRef.current;
     if (!root) return;
     const nodes = Array.from(
-      root.querySelectorAll<HTMLElement>('[data-aos]')
+      root.querySelectorAll<HTMLElement>(REVEAL_SELECTOR)
     );
-    const clear = (el: HTMLElement): void => {
-      el.style.opacity = '';
-      el.style.transform = '';
-    };
+    if (!nodes.length) return;
 
-    if (reduced) {
-      nodes.forEach(clear);
-      return;
-    }
-    if (typeof IntersectionObserver === 'undefined') {
+    if (reduced || typeof IntersectionObserver === 'undefined') {
       nodes.forEach(clear);
       return;
     }
 
     const animations = new Map<HTMLElement, Animation>();
-    const observer = new IntersectionObserver(
+    const pending = new Set<HTMLElement>();
+    let rafId = 0;
+    let observer: IntersectionObserver | null = null;
+
+    const cancelAnim = (el: HTMLElement): void => {
+      const animation = animations.get(el);
+      if (!animation) return;
+      animations.delete(el);
+      try {
+        animation.cancel();
+      } catch {
+        /* animation already detached */
+      }
+    };
+
+    const reveal = (el: HTMLElement, animate: boolean): void => {
+      pending.delete(el);
+      observer?.unobserve(el);
+      cancelAnim(el);
+
+      if (!animate) {
+        showNow(el);
+        return;
+      }
+
+      const duration = Number(el.dataset.aosDuration) || 460;
+      const delay = Number(el.dataset.aosDelay) || 0;
+      const from = revealFrom(readType(el));
+      // Keep the settled inline state explicit even if the animation is cancelled.
+      showNow(el);
+      const animation = el.animate(
+        [
+          { opacity: 0, transform: from },
+          { opacity: 1, transform: 'none' },
+        ],
+        { duration, delay, easing: REVEAL_EASING, fill: 'both' }
+      );
+      animations.set(el, animation);
+      const settle = (): void => {
+        if (animations.get(el) !== animation) return;
+        animations.delete(el);
+        showNow(el);
+        try {
+          animation.cancel();
+        } catch {
+          /* animation already detached */
+        }
+      };
+      animation.finished.then(settle, () => {
+        /* cancelled elsewhere */
+      });
+    };
+
+    observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
           if (!entry.isIntersecting) continue;
           const el = entry.target as HTMLElement;
-          observer.unobserve(el);
-          const duration = Number(el.dataset.aosDuration) || 400;
-          const delay = Number(el.dataset.aosDelay) || 0;
-          const from = revealFrom(el.dataset.aos ?? 'fade-up');
-          clear(el);
-          const animation = el.animate(
-            [
-              { opacity: 0, transform: from },
-              { opacity: 1, transform: 'none' },
-            ],
-            { duration, delay, easing: REVEAL_EASING, fill: 'both' }
-          );
-          animations.set(el, animation);
+          if (pending.has(el)) reveal(el, true);
         }
       },
       { threshold: 0.05, rootMargin: '0px 0px -24px 0px' }
     );
 
+    const mountLimit = window.innerHeight * 0.96;
     for (const el of nodes) {
-      el.style.opacity = '0';
-      el.style.transform = revealFrom(el.dataset.aos ?? 'fade-up');
-      observer.observe(el);
+      if (el.getBoundingClientRect().top <= mountLimit) {
+        showNow(el);
+      } else {
+        el.style.opacity = '0';
+        el.style.transform = revealFrom(readType(el));
+        pending.add(el);
+        observer.observe(el);
+      }
     }
 
+    // rAF-throttled sweep for instant jumps (anchor clicks, hashchange, fast scroll).
+    const sweep = (): void => {
+      rafId = 0;
+      if (!pending.size) return;
+      const limit = window.innerHeight * 0.96;
+      for (const el of Array.from(pending)) {
+        if (!el.isConnected) {
+          pending.delete(el);
+          observer?.unobserve(el);
+          continue;
+        }
+        if (el.getBoundingClientRect().top <= limit) reveal(el, false);
+      }
+    };
+
+    const schedule = (): void => {
+      if (!rafId) rafId = requestAnimationFrame(sweep);
+    };
+
+    const onAnchorClick = (event: Event): void => {
+      const target = event.target;
+      if (!(target instanceof Element) || !target.closest('a[href^="#"]')) {
+        return;
+      }
+      requestAnimationFrame(() => {
+        schedule();
+        requestAnimationFrame(schedule);
+      });
+    };
+
+    window.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('resize', schedule, { passive: true });
+    window.addEventListener('hashchange', schedule);
+    document.addEventListener('click', onAnchorClick);
+
     return () => {
-      observer.disconnect();
+      observer?.disconnect();
+      if (rafId) cancelAnimationFrame(rafId);
+      window.removeEventListener('scroll', schedule);
+      window.removeEventListener('resize', schedule);
+      window.removeEventListener('hashchange', schedule);
+      document.removeEventListener('click', onAnchorClick);
       for (const animation of animations.values()) {
         try {
           animation.cancel();
@@ -98,6 +196,7 @@ export function useScrollReveal(
         }
       }
       animations.clear();
+      pending.clear();
       nodes.forEach(clear);
     };
   }, [reduced, rootRef]);
