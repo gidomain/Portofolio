@@ -13,6 +13,7 @@ const MAX_WANDER_RADIUS = 7;
 const POINTER_REPEL_RADIUS = 115;
 const POINTER_REPEL_FORCE = 26;
 const INTRO_TYPE_SPEED = 13; // ms per character
+const CLICKABLE_SELECTOR = 'a[href], button, [role="button"], input, select, textarea, summary, label[for], .nav-link, .nav-control, .nav-lang button';
 
 const AMBIENT_SELECTOR = [
   '.vh-title',
@@ -450,6 +451,7 @@ export function createPresenceEngine({
   youCur.appendChild(youSvg);
   const youChip = makeEl('span', 'pcur__chip', youCur);
   youChip.textContent = messages.you;
+  let lastYouLabel = messages.you;
 
   function freeTarget(fx: number, fy: number): CursorTarget {
     return { kind: 'free', fx, fy };
@@ -1354,6 +1356,15 @@ export function createPresenceEngine({
       if (event.pointerType === 'mouse' || event.pointerType === 'pen') {
         pointerX = event.clientX;
         pointerY = event.clientY;
+        const hitEl = document.elementFromPoint(pointerX, pointerY);
+        const targetEl = hitEl ?? (event.target instanceof Element ? event.target : null);
+        const isClickable = Boolean(targetEl && targetEl.closest(CLICKABLE_SELECTOR));
+        const nextLabel = isClickable ? messages.clickHint : messages.you;
+        if (nextLabel !== lastYouLabel) {
+          lastYouLabel = nextLabel;
+          youChip.textContent = nextLabel;
+          measureYouChip();
+        }
         if (!youVisible) {
           youX = pointerX;
           youY = pointerY;

@@ -202,6 +202,7 @@ export interface Dictionary {
     hideTitle: string;
     noteText: string;
     youLabel: string;
+    clickHint: string;
     ambientNotes: string[];
     status: {
       click: string;

@@ -64,6 +64,7 @@ export const en: Dictionary = {
     hideTitle: 'Hide live team cursors',
     noteText: 'clinical & billing flow synced ✓',
     youLabel: 'You',
+    clickHint: 'Click',
     ambientNotes: [
       'keep this line',
       'flow makes sense',

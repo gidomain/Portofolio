@@ -649,7 +649,8 @@
 
 .pcur--you {
   --c: var(--accent-surface);
-  z-index: 5;
+  z-index: 945;
+  pointer-events: none;
   opacity: 0;
   transition: opacity 0.2s ease;
 }
@@ -1082,11 +1083,13 @@
 }
 
 .pcur--you .pcur__chip {
-  top: 17px;
-  left: 13px;
-  padding: 4px 8px;
+  top: 22px;
+  bottom: auto;
+  left: 10px;
+  right: auto;
+  padding: 4px 9px;
   font-size: 11.5px;
-  line-height: 1;
+  line-height: 1.05;
   transform: none;
 }
 
@@ -1097,7 +1100,7 @@
 
 .pcur--you.is-flip-y .pcur__chip {
   top: auto;
-  bottom: 18px;
+  bottom: 22px;
 }
 /* Guard: hide stray horizontal crosshair/rule above portrait if present */
 .vh-quantum__axis--h,
@@ -1132,3 +1135,34 @@
   right: 8px;
   border-radius: 999px;
 }
+
+/* === FINAL .pcur--you BELOW-POINTER LOCK === */
+.presence .pcur--you .pcur__chip {
+  top: 22px;
+  bottom: auto;
+  left: 10px;
+  right: auto;
+  padding: 4px 9px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  line-height: 1.05;
+  transform: none;
+}
+
+.presence .pcur--you.is-flip .pcur__chip {
+  left: auto;
+  right: 8px;
+}
+
+.presence .pcur--you.is-flip-y .pcur__chip {
+  top: 22px;
+  bottom: auto;
+}
+
+.presence .pcur--you.is-flip.is-flip-y .pcur__chip {
+  top: 22px;
+  bottom: auto;
+  left: auto;
+  right: 8px;
+}
+/* === END FINAL .pcur--you BELOW-POINTER LOCK === */

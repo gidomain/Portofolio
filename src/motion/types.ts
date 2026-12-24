@@ -35,6 +35,7 @@ export interface PresenceEngineConfig {
   messages: {
     note: string;
     you: string;
+    clickHint: string;
     ambientNotes: readonly string[];
     click: string;
     viewing: string;

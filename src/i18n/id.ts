@@ -64,6 +64,7 @@ export const id: Dictionary = {
     hideTitle: 'Sembunyikan kursor tim live',
     noteText: 'alur poli & billing udah sinkron ✓',
     youLabel: 'Kamu',
+    clickHint: 'Klik',
     ambientNotes: [
       'bagian ini pas',
       'alurnya jelas',
