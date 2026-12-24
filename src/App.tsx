@@ -15,6 +15,7 @@ import { dict } from './i18n';
 import './styles/tokens.css';
 import './styles/base.css';
 import './styles/hero-presence.css';
+import './styles/header.css';
 import './styles/sections.css';
 
 export default function App() {

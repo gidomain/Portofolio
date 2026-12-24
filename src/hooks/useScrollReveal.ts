@@ -1,4 +1,5 @@
 import { useLayoutEffect, type RefObject } from 'react';
+import { subscribeScroll } from '../lib/scroll';
 
 const REVEAL_EASING = 'cubic-bezier(0.22, 1, 0.36, 1)';
 const REVEAL_SELECTOR = '[data-aos], [data-reveal]';
@@ -71,8 +72,17 @@ export function useScrollReveal(
 
     const animations = new Map<HTMLElement, Animation>();
     const pending = new Set<HTMLElement>();
-    let rafId = 0;
+    const rafIds = new Set<number>();
+    let disposed = false;
     let observer: IntersectionObserver | null = null;
+
+    const queueRaf = (callback: () => void): void => {
+      const id = requestAnimationFrame(() => {
+        rafIds.delete(id);
+        if (!disposed) callback();
+      });
+      rafIds.add(id);
+    };
 
     const cancelAnim = (el: HTMLElement): void => {
       const animation = animations.get(el);
@@ -148,8 +158,7 @@ export function useScrollReveal(
 
     // rAF-throttled sweep for instant jumps (anchor clicks, hashchange, fast scroll).
     const sweep = (): void => {
-      rafId = 0;
-      if (!pending.size) return;
+      if (disposed || !pending.size) return;
       const limit = window.innerHeight * 0.96;
       for (const el of Array.from(pending)) {
         if (!el.isConnected) {
@@ -162,7 +171,7 @@ export function useScrollReveal(
     };
 
     const schedule = (): void => {
-      if (!rafId) rafId = requestAnimationFrame(sweep);
+      if (!disposed && rafIds.size === 0) queueRaf(sweep);
     };
 
     const onAnchorClick = (event: Event): void => {
@@ -170,21 +179,24 @@ export function useScrollReveal(
       if (!(target instanceof Element) || !target.closest('a[href^="#"]')) {
         return;
       }
-      requestAnimationFrame(() => {
+      queueRaf(() => {
         schedule();
-        requestAnimationFrame(schedule);
+        queueRaf(schedule);
       });
     };
 
-    window.addEventListener('scroll', schedule, { passive: true });
+    const unsubscribeScroll = subscribeScroll(schedule);
     window.addEventListener('resize', schedule, { passive: true });
     window.addEventListener('hashchange', schedule);
     document.addEventListener('click', onAnchorClick);
 
     return () => {
+      disposed = true;
       observer?.disconnect();
-      if (rafId) cancelAnimationFrame(rafId);
-      window.removeEventListener('scroll', schedule);
+      for (const id of rafIds) cancelAnimationFrame(id);
+      rafIds.clear();
+      unsubscribeScroll();
+      window.removeEventListener('resize', schedule);
       window.removeEventListener('resize', schedule);
       window.removeEventListener('hashchange', schedule);
       document.removeEventListener('click', onAnchorClick);

@@ -1,3 +1,4 @@
+import { subscribeScroll } from '../lib/scroll';
 import type {
   CachedRect,
   PresenceController,
@@ -105,6 +106,7 @@ function makeEl<K extends keyof HTMLElementTagNameMap>(
 export function createPresenceEngine({
   container,
   intro,
+  hero,
   crew,
   getScrubProgress,
   messages,
@@ -124,6 +126,11 @@ export function createPresenceEngine({
   let nextClaim = 0;
   let introDone = false;
   let activeNote: HTMLDivElement | null = null;
+  let pageVisible = true;
+  let heroVisible = true;
+  let unsubscribeScroll: (() => void) | null = null;
+  let heroObserver: IntersectionObserver | null = null;
+  let visibilityListener: (() => void) | null = null;
 
   container.style.display = 'none';
 
@@ -218,7 +225,12 @@ export function createPresenceEngine({
 
   function setStatus(cur: CursorState, text: string): void {
     cur.status.textContent = text;
-    cur.cw = -1;
+    // Width is measured here on text changes, never inside the rAF tick.
+    if (enabled && !destroyed && cur.chip.isConnected) {
+      cur.cw = cur.chip.getBoundingClientRect().width;
+    } else {
+      cur.cw = 0;
+    }
   }
 
   function pointFromAt(at: CursorTarget | null): [number, number] | null {
@@ -339,8 +351,33 @@ export function createPresenceEngine({
     }
   }
 
+  // shortcut: rAF pauses when the page or hero is hidden; cursor state is
+  // re-synced on resume. Revisit if offscreen projection is ever needed.
+  function canAnimate(): boolean {
+    return enabled && !destroyed && pageVisible && heroVisible;
+  }
+
+  function startLoop(): void {
+    if (!canAnimate() || rafId) return;
+    lastT = performance.now();
+    rafId = requestAnimationFrame(tick);
+  }
+
+  function stopLoop(): void {
+    if (rafId) cancelAnimationFrame(rafId);
+    rafId = 0;
+  }
+
+  function syncLoop(): void {
+    if (canAnimate()) startLoop();
+    else stopLoop();
+  }
+
   function tick(now: number): void {
-    if (!enabled || destroyed) return;
+    if (!canAnimate()) {
+      rafId = 0;
+      return;
+    }
     rafId = requestAnimationFrame(tick);
     let dt = (now - lastT) / 1000;
     lastT = now;
@@ -377,8 +414,7 @@ export function createPresenceEngine({
         1
       )}px, 0) rotate(${rotation.toFixed(2)}deg)`;
 
-      // flip name chip when close to the right edge
-      if (cur.cw < 0) cur.cw = cur.chip.offsetWidth;
+      // flip name chip when close to the right edge (cw measured outside tick)
       const room = window.innerWidth - cur.x - 13 - cur.cw;
       if (!cur.flip && room < 8) {
         cur.flip = true;
@@ -497,11 +533,12 @@ export function createPresenceEngine({
   ): Promise<void> {
     const note = makeEl('div', 'pnote', container) as HTMLDivElement;
     note.style.setProperty('--c', cur.color);
-    note.innerHTML =
-      '<b></b><span class="pnote__t"></span><i class="pnote__caret"></i>';
-    const avatar = note.querySelector<HTMLElement>('b');
-    const body = note.querySelector<HTMLElement>('.pnote__t');
-    if (!avatar || !body) return;
+    const avatar = document.createElement('b');
+    const body = document.createElement('span');
+    body.className = 'pnote__t';
+    const caret = document.createElement('i');
+    caret.className = 'pnote__caret';
+    note.append(avatar, body, caret);
     avatar.textContent = cur.name[0] ?? '';
 
     // measure at full (wrapped) text width, then clear for the typewriter
@@ -644,6 +681,45 @@ export function createPresenceEngine({
   }
 
   /* ---- enable / disable / destroy ---------------------------------- */
+  function onVisibilityChange(): void {
+    pageVisible = !document.hidden;
+    syncLoop();
+  }
+
+  function attachListeners(): void {
+    if (visibilityListener) return;
+    if (!unsubscribeScroll) unsubscribeScroll = subscribeScroll(refreshLayout);
+    window.addEventListener('resize', refreshLayout);
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    visibilityListener = onVisibilityChange;
+    pageVisible = !document.hidden;
+    heroVisible = true;
+    const heroEl = hero ?? intro?.closest<HTMLElement>('.vh-hero') ?? null;
+    if (heroEl && typeof IntersectionObserver !== 'undefined') {
+      heroObserver = new IntersectionObserver((entries) => {
+        const entry = entries[0];
+        heroVisible = entry ? entry.isIntersecting : true;
+        syncLoop();
+      });
+      heroObserver.observe(heroEl);
+    }
+  }
+
+  function detachListeners(): void {
+    if (unsubscribeScroll) {
+      unsubscribeScroll();
+      unsubscribeScroll = null;
+    }
+    window.removeEventListener('resize', refreshLayout);
+    if (visibilityListener) {
+      document.removeEventListener('visibilitychange', visibilityListener);
+      visibilityListener = null;
+    }
+    heroObserver?.disconnect();
+    heroObserver = null;
+    heroVisible = true;
+  }
+
   function enable(playIntro: boolean): void {
     if (destroyed) return;
     gen++;
@@ -685,9 +761,8 @@ export function createPresenceEngine({
     }
 
     nextClaim = time + rand(0.8, 1.4);
-    lastT = performance.now();
-    cancelAnimationFrame(rafId);
-    rafId = requestAnimationFrame(tick);
+    attachListeners();
+    syncLoop();
     if (playIntro && introChars.length && intro) {
       void runIntroSequence(gen);
     }
@@ -696,8 +771,8 @@ export function createPresenceEngine({
   function disable(): void {
     gen++;
     enabled = false;
-    cancelAnimationFrame(rafId);
-    rafId = 0;
+    stopLoop();
+    detachListeners();
     clearTimers();
     removeActiveNote();
     container.style.display = 'none';
@@ -723,20 +798,15 @@ export function createPresenceEngine({
     destroyed = true;
     gen++;
     enabled = false;
-    cancelAnimationFrame(rafId);
-    rafId = 0;
+    stopLoop();
+    detachListeners();
     clearTimers();
     removeActiveNote();
-    window.removeEventListener('scroll', refreshLayout);
-    window.removeEventListener('resize', refreshLayout);
     container.replaceChildren();
     container.style.display = 'none';
     cursors.length = 0;
     revealIntroChars();
   }
-
-  window.addEventListener('scroll', refreshLayout, { passive: true });
-  window.addEventListener('resize', refreshLayout);
 
   return { enable, disable, destroy };
 }

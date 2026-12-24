@@ -1,3 +1,4 @@
+import { subscribeScroll } from '../lib/scroll';
 import type { DestroyFn, ScrollScrubConfig } from './types';
 
 const PIN_QUERY = '(min-width: 901px)';
@@ -7,6 +8,7 @@ const clamp = (v: number, min: number, max: number): number =>
 /**
  * Sticky scroll-linked hero scrub.
  * Smoothing: current += (target - current) * 0.22 per frame.
+ * Layout is measured on resize/mode changes; the scroll path only reads scrollY.
  * All styling is written straight to DOM nodes (zero React state updates).
  */
 export function createScrollScrub(
@@ -31,6 +33,21 @@ export function createScrollScrub(
   let running = false;
   let rafId = 0;
   let destroyed = false;
+  let pinned = false;
+  let heroTop = 0;
+  let heroHeight = 1;
+
+  function measure(): void {
+    const rect = hero.getBoundingClientRect();
+    heroTop = rect.top + window.scrollY;
+    heroHeight = Math.max(hero.offsetHeight, 1);
+  }
+
+  function syncMode(): void {
+    pinned = pinQuery.matches;
+    hero.classList.toggle('is-pinned', pinned);
+    measure();
+  }
 
   function apply(p: number): void {
     onProgress?.(p);
@@ -74,20 +91,34 @@ export function createScrollScrub(
 
   function onScroll(): void {
     if (destroyed) return;
-    const pinned = pinQuery.matches;
-    hero.classList.toggle('is-pinned', pinned);
-    const rect = hero.getBoundingClientRect();
-    const full = Math.max(hero.offsetHeight, 1);
-    const range = pinned ? Math.max(full - window.innerHeight, 1) : full;
-    target = clamp(-rect.top / range, 0, 1);
+    const range = pinned
+      ? Math.max(heroHeight - window.innerHeight, 1)
+      : heroHeight;
+    target = clamp(-(heroTop - window.scrollY) / range, 0, 1);
     if (!running) {
       running = true;
       rafId = requestAnimationFrame(frame);
     }
   }
 
-  window.addEventListener('scroll', onScroll, { passive: true });
-  window.addEventListener('resize', onScroll);
+  function onResize(): void {
+    syncMode();
+    onScroll();
+  }
+
+  const unsubscribeScroll = subscribeScroll(onScroll);
+  window.addEventListener('resize', onResize, { passive: true });
+  pinQuery.addEventListener('change', onResize);
+  let resizeObserver: ResizeObserver | null = null;
+  if (typeof ResizeObserver !== 'undefined') {
+    resizeObserver = new ResizeObserver(() => {
+      measure();
+      onScroll();
+    });
+    resizeObserver.observe(hero);
+  }
+
+  syncMode();
   onScroll();
 
   return () => {
@@ -95,8 +126,10 @@ export function createScrollScrub(
     running = false;
     cancelAnimationFrame(rafId);
     rafId = 0;
-    window.removeEventListener('scroll', onScroll);
-    window.removeEventListener('resize', onScroll);
+    unsubscribeScroll();
+    window.removeEventListener('resize', onResize);
+    pinQuery.removeEventListener('change', onResize);
+    resizeObserver?.disconnect();
     hero.classList.remove('is-pinned');
     giantChars.forEach((ch) => {
       ch.style.transform = '';

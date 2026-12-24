@@ -27,6 +27,8 @@ export interface ScrollScrubConfig {
 export interface PresenceEngineConfig {
   container: HTMLElement;
   intro: HTMLElement | null;
+  /** Hero root observed to pause the rAF loop while off-screen. */
+  hero?: HTMLElement | null;
   crew: readonly CrewPerson[];
   /** Shared scrub progress so cursor boxes never stick to faded hero copy. */
   getScrubProgress: () => number;
@@ -43,11 +45,4 @@ export interface PresenceController {
   enable: (playIntro: boolean) => void;
   disable: () => void;
   destroy: DestroyFn;
-}
-
-/** DOM contract for the hero tree (queried once per motion setup). */
-export interface HeroMotionRefs {
-  hero: HTMLElement;
-  layer: HTMLElement;
-  intro: HTMLElement;
 }

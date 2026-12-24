@@ -8,6 +8,10 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import {
+  createOctagonReveal,
+  type OctagonRevealController,
+} from '../motion/octagonReveal';
 
 export type Theme = 'light' | 'dark';
 
@@ -20,7 +24,7 @@ const THEME_COLORS: Record<Theme, string> = {
 interface ThemeContextValue {
   theme: Theme;
   setTheme: (theme: Theme) => void;
-  toggleTheme: () => void;
+  toggleTheme: (originEl?: Element | null) => void;
 }
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
@@ -54,13 +58,35 @@ function applyTheme(theme: Theme): void {
   if (meta) meta.setAttribute('content', THEME_COLORS[theme]);
 }
 
+function storeTheme(theme: Theme): void {
+  try {
+    window.localStorage.setItem(STORAGE_KEY, theme);
+  } catch {
+    /* storage unavailable */
+  }
+}
+
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [theme, setThemeState] = useState<Theme>(initialTheme);
   const hasOverride = useRef<boolean>(readStoredTheme() !== null);
+  const revealRef = useRef<OctagonRevealController | null>(null);
+
+  const getReveal = useCallback((): OctagonRevealController => {
+    if (!revealRef.current) revealRef.current = createOctagonReveal();
+    return revealRef.current;
+  }, []);
 
   useEffect(() => {
     applyTheme(theme);
   }, [theme]);
+
+  useEffect(
+    () => () => {
+      revealRef.current?.cancel();
+      revealRef.current = null;
+    },
+    []
+  );
 
   // Follow OS changes unless the visitor picked a theme explicitly.
   useEffect(() => {
@@ -75,17 +101,24 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
   const setTheme = useCallback((next: Theme): void => {
     hasOverride.current = true;
-    try {
-      window.localStorage.setItem(STORAGE_KEY, next);
-    } catch {
-      /* storage unavailable */
-    }
+    storeTheme(next);
+    applyTheme(next);
     setThemeState(next);
   }, []);
 
-  const toggleTheme = useCallback((): void => {
-    setTheme(theme === 'dark' ? 'light' : 'dark');
-  }, [theme, setTheme]);
+  const toggleTheme = useCallback(
+    (originEl?: Element | null): void => {
+      const next: Theme = theme === 'dark' ? 'light' : 'dark';
+      hasOverride.current = true;
+      getReveal().run(() => {
+        // Sync DOM before React commits so the transition snapshots the new theme.
+        storeTheme(next);
+        applyTheme(next);
+        setThemeState(next);
+      }, originEl);
+    },
+    [theme, getReveal]
+  );
 
   const value = useMemo<ThemeContextValue>(
     () => ({ theme, setTheme, toggleTheme }),

@@ -16,4 +16,4 @@ export const CREW: readonly CrewPerson[] = [
 ];
 
 export const CREW_STORAGE_KEY = 'anugrah:presence';
-export const CREW_DEFAULT_ON = true;
+export const CREW_DEFAULT_ON = false;

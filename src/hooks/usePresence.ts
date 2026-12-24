@@ -8,11 +8,11 @@ import {
 import { CREW, CREW_DEFAULT_ON, CREW_STORAGE_KEY } from '../data/crew';
 import { dict, formatCount } from '../i18n';
 import { createPresenceEngine } from '../motion/presenceEngine';
-import type { PresenceController } from '../motion/types';
 
 interface PresenceOptions {
   layerRef: RefObject<HTMLDivElement | null>;
   introRef: RefObject<HTMLElement | null>;
+  heroRef: RefObject<HTMLElement | null>;
   scrubRef: RefObject<number>;
   reduced: boolean;
   supported: boolean;
@@ -41,6 +41,7 @@ function readStored(): boolean | null {
 export function usePresence({
   layerRef,
   introRef,
+  heroRef,
   scrubRef,
   reduced,
   supported,
@@ -49,20 +50,18 @@ export function usePresence({
     if (reduced) return false;
     return readStored() ?? CREW_DEFAULT_ON;
   });
-  const engineRef = useRef<PresenceController | null>(null);
   const hasStartedRef = useRef(false);
 
-  // Create / destroy the imperative engine with the layer (StrictMode-safe).
-  // Under reduced motion no cursor nodes are mounted at all.
+  // Create the engine and attach listeners only while cursors are enabled.
+  // Disabling or unmounting destroys the engine, timers, observers and listeners.
   useLayoutEffect(() => {
     const layer = layerRef.current;
-    if (!supported || reduced || !layer) {
-      hasStartedRef.current = false;
-      return;
-    }
+    if (!enabled || !supported || reduced || !layer) return;
+
     const engine = createPresenceEngine({
       container: layer,
       intro: introRef.current,
+      hero: heroRef.current,
       crew: CREW,
       getScrubProgress: () => scrubRef.current ?? 0,
       messages: {
@@ -70,27 +69,14 @@ export function usePresence({
         ...dict.presence.status,
       },
     });
-    engineRef.current = engine;
+    const playIntro = !hasStartedRef.current;
+    hasStartedRef.current = true;
+    engine.enable(playIntro);
+
     return () => {
       engine.destroy();
-      engineRef.current = null;
-      hasStartedRef.current = false;
     };
-  }, [supported, reduced, layerRef, introRef, scrubRef]);
-
-  // Sync the enabled flag with the engine (only on user toggles / media changes).
-  useLayoutEffect(() => {
-    const engine = engineRef.current;
-    if (!engine) return;
-    if (enabled && !reduced && supported) {
-      const playIntro = !hasStartedRef.current;
-      hasStartedRef.current = true;
-      engine.enable(playIntro);
-    } else {
-      hasStartedRef.current = true;
-      engine.disable();
-    }
-  }, [enabled, reduced, supported]);
+  }, [enabled, supported, reduced, layerRef, introRef, heroRef, scrubRef]);
 
   const toggle = useCallback(() => {
     if (reduced || !supported) return;

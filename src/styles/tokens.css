@@ -55,13 +55,9 @@
 
   /* Rhythm */
   --container-max: 1800px;
-  --max: 1800px;
   --gutter: clamp(20px, 3.4vw, 64px);
   --section-py: clamp(72px, 10vw, 128px);
   --header-h: 84px;
-  --fs-h2: clamp(48px, 6.4vw, 124px);
-  --fs-h3: clamp(24px, 2vw, 34px);
-  --fs-lead: clamp(18px, 1.3vw, 22px);
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
@@ -88,13 +84,6 @@
   --border-strong: rgba(236, 235, 228, 0.22);
   --chip-bg: rgba(236, 235, 228, 0.03);
 
-  --header-bg: linear-gradient(
-    to bottom,
-    rgba(12, 13, 11, 0.72),
-    rgba(12, 13, 11, 0)
-  );
-  --header-bg-scrolled: rgba(12, 13, 11, 0.84);
-  --nav-panel-bg: rgba(16, 17, 14, 0.97);
   --control-bg: rgba(20, 21, 18, 0.65);
   --backdrop-bg: rgba(0, 0, 0, 0.55);
 
@@ -119,6 +108,15 @@
   --cursor-stroke: #0c0d0b;
   --shadow-color: rgba(0, 0, 0, 0.45);
   --shadow-strong: rgba(0, 0, 0, 0.55);
+
+  --nav-surface: rgba(20, 22, 18, 0.72);
+  --nav-rim: rgba(236, 235, 228, 0.16);
+  --nav-rim-strong: rgba(236, 235, 228, 0.3);
+  --nav-shadow: rgba(0, 0, 0, 0.5);
+  --nav-highlight: rgba(255, 255, 255, 0.08);
+  --nav-node-bg: rgba(24, 26, 22, 0.95);
+  --nav-pill-bg: rgba(198, 242, 78, 0.14);
+  --nav-pill-border: rgba(198, 242, 78, 0.45);
 }
 
 [data-theme='light'] {
@@ -144,13 +142,6 @@
   --border-strong: rgba(17, 19, 14, 0.28);
   --chip-bg: rgba(17, 19, 14, 0.04);
 
-  --header-bg: linear-gradient(
-    to bottom,
-    rgba(244, 241, 230, 0.82),
-    rgba(244, 241, 230, 0)
-  );
-  --header-bg-scrolled: rgba(244, 241, 230, 0.9);
-  --nav-panel-bg: rgba(244, 241, 230, 0.97);
   --control-bg: rgba(236, 232, 218, 0.72);
   --backdrop-bg: rgba(17, 19, 14, 0.35);
 
@@ -175,4 +166,13 @@
   --cursor-stroke: #0c0d0b;
   --shadow-color: rgba(17, 19, 14, 0.18);
   --shadow-strong: rgba(17, 19, 14, 0.28);
+
+  --nav-surface: rgba(250, 248, 240, 0.74);
+  --nav-rim: rgba(17, 19, 14, 0.16);
+  --nav-rim-strong: rgba(17, 19, 14, 0.3);
+  --nav-shadow: rgba(17, 19, 14, 0.2);
+  --nav-highlight: rgba(255, 255, 255, 0.65);
+  --nav-node-bg: rgba(244, 241, 230, 0.96);
+  --nav-pill-bg: rgba(198, 242, 78, 0.35);
+  --nav-pill-border: rgba(17, 19, 14, 0.35);
 }

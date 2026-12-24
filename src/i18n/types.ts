@@ -102,11 +102,18 @@ export interface Dictionary {
   ui: {
     skipToContent: string;
     mainNavLabel: string;
-    menuOpen: string;
-    menuClose: string;
     languageSwitch: {
       label: string;
       ariaLabel: string;
+    };
+    themeToggle: {
+      toLight: string;
+      toDark: string;
+    };
+    orb: {
+      label: string;
+      open: string;
+      close: string;
     };
   };
   nav: NavItem[];

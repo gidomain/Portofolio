@@ -7,11 +7,18 @@ export const id: Dictionary = {
   ui: {
     skipToContent: 'Lewati ke konten utama',
     mainNavLabel: 'Navigasi utama',
-    menuOpen: 'Buka menu',
-    menuClose: 'Tutup menu',
     languageSwitch: {
       label: 'English',
       ariaLabel: 'Baca versi bahasa Inggris',
+    },
+    themeToggle: {
+      toLight: 'Ganti ke mode terang',
+      toDark: 'Ganti ke mode gelap',
+    },
+    orb: {
+      label: 'Navigasi radial',
+      open: 'Buka navigasi radial',
+      close: 'Tutup navigasi radial',
     },
   },
   nav: [

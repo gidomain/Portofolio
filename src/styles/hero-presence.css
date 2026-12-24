@@ -377,6 +377,8 @@
     display: inline-flex;
     align-items: center;
     gap: 10px;
+    min-width: 44px;
+    min-height: 44px;
     padding: 4px 12px 4px 5px;
     border: 1px solid var(--border-subtle);
     border-radius: 99px;
@@ -391,10 +393,6 @@
 
 .vh-crew:hover{
     border-color: var(--border-strong);
-}
-
-.vh-crew[hidden]{
-    display: none;
 }
 
 .vh-crew[disabled]{

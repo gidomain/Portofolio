@@ -7,11 +7,18 @@ export const en: Dictionary = {
   ui: {
     skipToContent: 'Skip to main content',
     mainNavLabel: 'Main navigation',
-    menuOpen: 'Open menu',
-    menuClose: 'Close menu',
     languageSwitch: {
       label: 'Bahasa Indonesia',
       ariaLabel: 'Read the Indonesian version',
+    },
+    themeToggle: {
+      toLight: 'Switch to light mode',
+      toDark: 'Switch to dark mode',
+    },
+    orb: {
+      label: 'Radial navigation',
+      open: 'Open radial navigation',
+      close: 'Close radial navigation',
     },
   },
   nav: [

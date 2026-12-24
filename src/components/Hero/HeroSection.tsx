@@ -28,6 +28,7 @@ export function HeroSection({ reduced, mobile }: HeroSectionProps) {
   const presence = usePresence({
     layerRef,
     introRef,
+    heroRef,
     scrubRef,
     reduced,
     supported,

@@ -18,4 +18,4 @@ export function formatCount(template: string, count: number): string {
   return template.replace('{count}', String(count));
 }
 
-export type { Dictionary, Locale } from './types';
+export type { Dictionary, Locale, SectionId } from './types';
