@@ -63,7 +63,7 @@ export const MARQUEE_WORDS = [
   'SQL',
   'MySQL',
   'PostgreSQL',
-  'SQL Server',
+  'SQL Server', 'Rust', 'Docker', 'Git', 'Linux',
 ] as const;
 
 export const DOMAIN_MARQUEE_WORDS = [
@@ -76,5 +76,5 @@ export const DOMAIN_MARQUEE_WORDS = [
   'SQLx',
   'Hospital Cutover',
   'Stakeholder Alignment',
-  'Developer Support',
+  'Developer Support', 'Rust', 'Docker', 'Git', 'Linux',
 ] as const;

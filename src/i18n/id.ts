@@ -432,7 +432,7 @@ export const id: Dictionary = {
           'PHP',
           'MySQL',
           'PostgreSQL',
-          'SQLx',
+          'SQLx', 'Docker', 'Git', 'Linux', 'Rust',
           'SQL Server',
         ],
       },
