@@ -526,8 +526,37 @@
   pointer-events: none;
 }
 
+.presence__canvas {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.pstroke {
+  fill: none;
+  stroke: var(--c);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+  opacity: 0.92;
+}
+
+.pstroke--check {
+  stroke-width: 2.6;
+}
+
+.pstroke--head {
+  stroke-width: 2.2;
+}
+
 .pcur {
   position: absolute;
+  z-index: 4;
   top: 0;
   left: 0;
   will-change: transform;
@@ -574,13 +603,61 @@
   border-radius: 9px 3px 9px 9px;
 }
 
+.pcur.is-flip-y .pcur__chip {
+  top: auto;
+  bottom: 18px;
+  border-radius: 9px 9px 9px 3px;
+}
+
+.pcur.is-flip.is-flip-y .pcur__chip {
+  border-radius: 9px 9px 3px 9px;
+}
+
+.pcur--you {
+  --c: var(--accent-surface);
+  z-index: 5;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.pcur--you.is-visible {
+  opacity: 1;
+}
+
+.pcur--you svg path {
+  fill: var(--accent-surface);
+  stroke: var(--cursor-stroke);
+}
+
+.pcur--you .pcur__chip {
+  top: 15px;
+  left: 11px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: var(--accent-surface);
+  color: var(--on-accent);
+  font-size: 11px;
+}
+
+.pcur--you.is-flip .pcur__chip {
+  left: auto;
+  right: 8px;
+  border-radius: 999px;
+}
+
+.pcur--you.is-flip-y .pcur__chip {
+  top: auto;
+  bottom: 16px;
+  border-radius: 999px;
+}
+
 .pcur__status:not(:empty)::before {
-  content: '·';
+  content: '\00b7';
   margin: 0 5px;
 }
 
 .pcur__status:not(:empty)::after {
-  content: '···';
+  content: '\00b7\00b7\00b7';
   display: inline-block;
   overflow: hidden;
   width: 1.1em;
@@ -606,6 +683,7 @@
 
 .pbox {
   position: absolute;
+  z-index: 2;
   top: 0;
   left: 0;
   border: 1.5px solid var(--c);
@@ -663,6 +741,7 @@
 
 .pnote {
   position: absolute;
+  z-index: 3;
   top: 0;
   left: 0;
   display: flex;

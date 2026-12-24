@@ -66,6 +66,8 @@ export function usePresence({
       getScrubProgress: () => scrubRef.current ?? 0,
       messages: {
         note: dict.presence.noteText,
+        you: dict.presence.youLabel,
+        ambientNotes: dict.presence.ambientNotes,
         ...dict.presence.status,
       },
     });

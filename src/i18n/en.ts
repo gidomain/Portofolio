@@ -63,11 +63,23 @@ export const en: Dictionary = {
     showTitle: 'Show live team cursors',
     hideTitle: 'Hide live team cursors',
     noteText: 'clinical & billing flow synced ✓',
+    youLabel: 'You',
+    ambientNotes: [
+      'keep this line',
+      'flow makes sense',
+      'ready for cutover',
+      'schema checks out',
+      'UAT passed',
+      'endpoints look good',
+      'users signed off',
+      'ship it',
+    ],
     status: {
       click: 'verify',
       viewing: 'review',
       typing: 'typing',
       commenting: 'note',
+      drawing: 'drawing',
     },
   },
   about: {

@@ -201,11 +201,14 @@ export interface Dictionary {
     showTitle: string;
     hideTitle: string;
     noteText: string;
+    youLabel: string;
+    ambientNotes: string[];
     status: {
       click: string;
       viewing: string;
       typing: string;
       commenting: string;
+      drawing: string;
     };
   };
   about: {

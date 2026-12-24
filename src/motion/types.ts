@@ -27,17 +27,20 @@ export interface ScrollScrubConfig {
 export interface PresenceEngineConfig {
   container: HTMLElement;
   intro: HTMLElement | null;
-  /** Hero root observed to pause the rAF loop while off-screen. */
+  /** Hero root kept optional for contract stability across sections. */
   hero?: HTMLElement | null;
   crew: readonly CrewPerson[];
   /** Shared scrub progress so cursor boxes never stick to faded hero copy. */
   getScrubProgress: () => number;
   messages: {
     note: string;
+    you: string;
+    ambientNotes: readonly string[];
     click: string;
     viewing: string;
     typing: string;
     commenting: string;
+    drawing: string;
   };
 }
 
