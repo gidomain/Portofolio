@@ -20,6 +20,8 @@ export type WorkId =
   | 'shopee'
   | 'catalog';
 
+export type WorkFilterId = 'all' | 'simrs' | 'web' | 'ops';
+
 export interface NavItem {
   id: SectionId;
   label: string;
@@ -51,12 +53,31 @@ export interface AboutFact {
   value: string;
 }
 
+export interface WorkFilterItem {
+  id: WorkFilterId;
+  label: string;
+}
+
+export interface WorkDeliverable {
+  tag: string;
+  text: string;
+}
+
 export interface WorkCard {
   id: WorkId;
   index: string;
+  filter: Exclude<WorkFilterId, 'all'>;
+  period: string;
+  organization: string;
+  role: string;
+  status: string;
   alt: string;
   title: string;
   category: string;
+  summary: string;
+  challenge: string;
+  approach: string[];
+  deliverables: WorkDeliverable[];
   stack: string[];
   featured?: boolean;
   wide?: boolean;
@@ -160,6 +181,23 @@ export interface Dictionary {
     title: string;
     intro: string;
     tagsAria: string;
+    filterAria: string;
+    openDossier: string;
+    scrollHint: string;
+    /** Uses `{shown}` and `{total}` placeholders. */
+    countStatus: string;
+    filters: WorkFilterItem[];
+    dossier: {
+      closeLabel: string;
+      nextLabel: string;
+      orgLabel: string;
+      roleLabel: string;
+      periodLabel: string;
+      stackLabel: string;
+      challengeHeading: string;
+      approachHeading: string;
+      deliverablesHeading: string;
+    };
     cards: WorkCard[];
   };
   services: {

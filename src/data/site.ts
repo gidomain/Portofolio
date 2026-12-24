@@ -33,6 +33,24 @@ export const WORK_IMAGES: Record<WorkId, string> = {
   catalog: 'images/work6.jpg',
 };
 
+export interface WorkReelSlot {
+  video?: string;
+  poster?: string;
+}
+
+/** Optional 16:10 video reel slots (ready for sanitized Gi-Healthcare .mp4 + .webp in Phase 4). */
+export const WORK_REELS: Partial<Record<WorkId, WorkReelSlot>> = {};
+
+/** Decorative card accent tokens (used for borders/dots/spotlight, never low-contrast light text). */
+export const WORK_TINTS: Record<WorkId, string> = {
+  simrs: 'var(--accent)',
+  support: 'var(--sky)',
+  blogger: 'var(--amber)',
+  shopee: 'var(--mint)',
+  property: 'var(--coral)',
+  catalog: 'var(--accent)',
+};
+
 export const MARQUEE_WORDS = [
   'HTML',
   'CSS',
