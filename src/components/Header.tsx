@@ -697,6 +697,7 @@ export function Header({ presence }: HeaderProps) {
             <img className="orbit-spires orbit-spires--h" src={CELESTIAL_IMAGES.spire} alt="" aria-hidden="true" draggable={false} />
             <OrbitDial />
             <div className="orbit-ring orbit-ring--control" aria-hidden="true" />
+            <div className="orbit-ring orbit-ring--spectrum" aria-hidden="true" />
             <div className="orbit-ring orbit-ring--planet" aria-hidden="true" />
             <div className="orbit-ring orbit-ring--core" aria-hidden="true" />
 
