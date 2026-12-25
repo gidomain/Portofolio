@@ -428,8 +428,6 @@ export function Header({ presence }: HeaderProps) {
   /* ---------- accent preset persistence ---------- */
   useEffect(() => {
     document.documentElement.dataset.accent = accent;
-    if (open) document.documentElement.dataset.accentMix = 'prism';
-    else delete document.documentElement.dataset.accentMix;
     try {
       localStorage.setItem(ACCENT_STORAGE_KEY, accent);
     } catch {
@@ -699,7 +697,6 @@ export function Header({ presence }: HeaderProps) {
             <img className="orbit-spires orbit-spires--h" src={CELESTIAL_IMAGES.spire} alt="" aria-hidden="true" draggable={false} />
             <OrbitDial />
             <div className="orbit-ring orbit-ring--control" aria-hidden="true" />
-            <div className="orbit-ring orbit-ring--spectrum" aria-hidden="true" />
             <div className="orbit-ring orbit-ring--planet" aria-hidden="true" />
             <div className="orbit-ring orbit-ring--core" aria-hidden="true" />
 
