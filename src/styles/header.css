@@ -1411,7 +1411,6 @@
   }
 }
 /* === END CELESTIAL 3D RADIAL ORBIT === */
-@media (prefers-reduced-motion: reduce) {
 
 :root[data-accent-mix="prism"] .nav-links__pill,
 :root[data-accent-mix="prism"] .nav-lang__opt.is-active,

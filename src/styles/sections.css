@@ -259,6 +259,7 @@
 
 .sframe__media {
   position: relative;
+  isolation: isolate;
   min-height: 360px;
   border: 1px solid var(--border-strong);
   border-radius: 16px;
@@ -536,10 +537,10 @@
   align-items: flex-start;
   gap: 11px;
   width: min(94%, 360px);
-  margin: -18px 0 0 -16px;
+  margin: -10px 0 0 -24px;
   padding: 12px 15px;
   border: 1px solid var(--border-strong);
-  border-radius: 4px 16px 16px 16px;
+  border-radius: 16px;
   background: var(--bg-elevated);
   color: var(--text-primary);
   font-size: 13px;
