@@ -179,6 +179,16 @@ export interface Dictionary {
       label: string;
       open: string;
       close: string;
+      controls: string;
+      core: string;
+      theme: string;
+      lightMode: string;
+      darkMode: string;
+      crew: string;
+      crewOn: string;
+      crewOff: string;
+      closeShort: string;
+      accent: string;
     };
   };
   nav: NavItem[];

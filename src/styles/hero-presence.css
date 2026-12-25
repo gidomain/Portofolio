@@ -246,41 +246,7 @@
   mask-image: linear-gradient(to bottom, #000 78%, transparent 100%);
 }
 
-.vh-portrait__gojo {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-  pointer-events: none;
-  mix-blend-mode: screen;
-  background: radial-gradient(
-    220px circle at var(--gx, 50%) var(--gy, 35%),
-    rgba(198, 242, 78, 0.28),
-    rgba(96, 165, 250, 0.22) 48%,
-    transparent 74%
-  );
-  transition: opacity 0.28s ease;
-}
 
-.vh-portrait[data-gojo="active"] .vh-portrait__gojo {
-  opacity: 1;
-}
-
-.vh-portrait[data-gojo="active"] .vh-portrait__inner img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  object-position: 50% 100%;
-  filter: contrast(1.06) saturate(0.92);
-  -webkit-mask-image: linear-gradient(to bottom, #000 78%, transparent 100%);
-  mask-image: linear-gradient(to bottom, #000 78%, transparent 100%);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .vh-portrait__gojo {
-    display: none;
-  }
-}
 
 /* ---------- foreground copy & CTAs ---------- */
 
@@ -555,7 +521,7 @@
 .presence {
   position: fixed;
   inset: 0;
-  z-index: 940;
+  z-index: 920;
   overflow: hidden;
   pointer-events: none;
 }
@@ -649,7 +615,7 @@
 
 .pcur--you {
   --c: var(--accent-surface);
-  z-index: 945;
+  z-index: 980;
   pointer-events: none;
   opacity: 0;
   transition: opacity 0.2s ease;
@@ -1045,8 +1011,8 @@
 }
 .pcur--you,
 .pcur--you.is-visible {
-  --c: var(--accent-surface, #c6f24e);
-  z-index: 945;
+  --c: var(--accent-surface);
+  z-index: 980;
   pointer-events: none;
   pointer-events: none;
   pointer-events: none;
@@ -1057,7 +1023,7 @@
 }
 
 .pcur--you svg path {
-  fill: var(--accent-surface, #c6f24e);
+  fill: var(--accent-surface);
   stroke: var(--cursor-stroke, #0c0d0b);
   stroke-width: 1.4px;
 }
@@ -1065,7 +1031,7 @@
 .pcur--you .pcur__chip {
   top: 16px;
   left: 12px;
-  background: var(--accent-surface, #c6f24e);
+  background: var(--accent-surface);
   color: var(--on-accent, #11130e);
 }
 @media (pointer: fine) and (prefers-reduced-motion: no-preference) {
@@ -1137,7 +1103,7 @@
 }
 
 /* === FINAL .pcur--you BELOW-POINTER LOCK === */
-.presence .pcur--you .pcur__chip {
+body > .pcur--you .pcur__chip {
   top: 22px;
   bottom: auto;
   left: 10px;
@@ -1149,19 +1115,19 @@
   transform: none;
 }
 
-.presence .pcur--you.is-flip .pcur__chip {
+body > .pcur--you.is-flip .pcur__chip {
   left: auto;
   right: 8px;
 }
 
-.presence .pcur--you.is-flip-y .pcur__chip {
-  top: 22px;
-  bottom: auto;
+body > .pcur--you.is-flip-y .pcur__chip {
+  top: auto;
+  bottom: 20px;
 }
 
-.presence .pcur--you.is-flip.is-flip-y .pcur__chip {
-  top: 22px;
-  bottom: auto;
+body > .pcur--you.is-flip.is-flip-y .pcur__chip {
+  top: auto;
+  bottom: 20px;
   left: auto;
   right: 8px;
 }
@@ -1201,3 +1167,343 @@
   filter: contrast(1.06) saturate(0.92);
 }
 /* === END HERO PORTRAIT EDGE FIX === */
+
+/* === TOPMOST PRESENCE OVER RADIAL === */
+.presence {
+  position: fixed;
+  inset: 0;
+  z-index: 920;
+  pointer-events: none;
+  overflow: visible;
+}
+:root[data-orb-open="true"] .presence,
+:root[data-orb-open="true"] .pcur:not(.pcur--you),
+:root[data-orb-open="true"] .pbox {
+  z-index: 920 !important;
+  opacity: 1;
+  visibility: visible;
+}
+.pcur--you,
+.pcur--you.is-visible,
+.pcur--you .pcur__chip {
+  z-index: 980 !important;
+  pointer-events: none !important;
+}
+/* === END TOPMOST PRESENCE OVER RADIAL === */
+
+/* === EXPLICIT CURSOR STACKING LAYERS === */
+.presence {
+  position: fixed;
+  inset: 0;
+  z-index: 920;
+  pointer-events: none;
+  isolation: isolate;
+}
+.presence .pcur:not(.pcur--you),
+.presence .pbox {
+  position: fixed;
+  z-index: 920;
+  pointer-events: none;
+}
+:root[data-orb-open="true"] .presence,
+:root[data-orb-open="true"] .presence .pcur:not(.pcur--you),
+:root[data-orb-open="true"] .presence .pbox {
+  z-index: 920 !important;
+  visibility: visible;
+}
+.pcur--you,
+.pcur--you.is-visible,
+.pcur--you .pcur__chip {
+  position: fixed;
+  z-index: 980 !important;
+  pointer-events: none !important;
+}
+/* === END EXPLICIT CURSOR STACKING LAYERS === */
+
+/* === TOP-LEVEL LOCAL CURSOR PORTAL LAYER === */
+/*
+ * Collaborator: .presence layer 920
+ * Radial:       .nav-orb layer 950
+ * Local:        direct body child layer 980
+ */
+
+body > .pcur--you,
+body > .pcur--you.is-visible {
+  position: fixed !important;
+  top: 0 !important;
+  left: 0 !important;
+  z-index: 980 !important;
+  pointer-events: none !important;
+  will-change: transform;
+}
+
+/* === LOCAL YOU CURSOR ABOVE RADIAL === */
+/*
+  Collaborator: 920
+  Radial:       950
+  Local you:    980
+*/
+
+body > .pcur--you,
+body > .pcur--you.is-visible {
+  position: fixed !important;
+  top: 0 !important;
+  left: 0 !important;
+  z-index: 980 !important;
+  pointer-events: none !important;
+  opacity: 0;
+  will-change: transform;
+}
+
+body > .pcur--you.is-visible {
+  opacity: 1;
+}
+
+body > .pcur--you .pcur__chip {
+  position: absolute;
+  z-index: 1;
+  pointer-events: none;
+}
+
+/* === END LOCAL YOU CURSOR ABOVE RADIAL === */
+
+/* === HERO_PORTRAIT_3D_PARALLAX_START === */
+.vh-portrait {
+  z-index: 4;
+}
+
+.vh-stage::after {
+  z-index: 5;
+}
+
+.vh-copy,
+.vh-meta {
+  z-index: 6;
+}
+
+@media (min-width: 901px) {
+  .vh-stage::after {
+    height: 54%;
+    background:
+      radial-gradient(
+        48% 82% at 14% 88%,
+        var(--bg-ink) 0%,
+        color-mix(in srgb, var(--bg-ink) 86%, transparent) 46%,
+        transparent 82%
+      ),
+      radial-gradient(
+        48% 82% at 86% 88%,
+        var(--bg-ink) 0%,
+        color-mix(in srgb, var(--bg-ink) 86%, transparent) 46%,
+        transparent 82%
+      ),
+      linear-gradient(
+        to top,
+        var(--bg-ink) 14%,
+        color-mix(in srgb, var(--bg-ink) 56%, transparent) 44%,
+        transparent 100%
+      );
+  }
+}
+
+.vh-portrait__inner {
+  overflow: visible;
+  transform-style: preserve-3d;
+  -webkit-mask-image: none;
+  mask-image: none;
+  box-shadow: none;
+}
+
+.vh-portrait__inner::after {
+  display: none;
+}
+
+.vh-portrait__inner .vh-px {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  transform-style: preserve-3d;
+}
+
+.vh-portrait__inner .vh-px__backdrop,
+.vh-portrait__inner .vh-px__subject,
+.vh-portrait__inner .vh-px__orbs {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.vh-portrait__inner .vh-px__backdrop {
+  z-index: 1;
+  opacity: 0;
+  overflow: hidden;
+  transform: translate3d(0, 0, -70px);
+  -webkit-mask-image: radial-gradient(
+    46% 44% at 50% 49%,
+    #000 32%,
+    rgba(0, 0, 0, 0.55) 64%,
+    transparent 98%
+  );
+  mask-image: radial-gradient(
+    46% 44% at 50% 49%,
+    #000 32%,
+    rgba(0, 0, 0, 0.55) 64%,
+    transparent 98%
+  );
+  will-change: opacity;
+}
+
+.vh-portrait__inner .vh-px__subject {
+  z-index: 3;
+  transform-style: preserve-3d;
+}
+
+.vh-portrait__inner .vh-px__orbs {
+  z-index: 5;
+  overflow: visible;
+  transform-style: preserve-3d;
+}
+
+.vh-portrait__inner .vh-px__layer {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: 50% 54%;
+  filter: none;
+  -webkit-mask-image: none;
+  mask-image: none;
+  pointer-events: none;
+  user-select: none;
+  will-change: transform, opacity;
+}
+
+.vh-portrait__inner .vh-px__sky {
+  object-fit: cover;
+  object-position: 50% 46%;
+}
+
+.vh-portrait__inner .vh-px__clouds {
+  z-index: 2;
+  object-fit: cover;
+  object-position: 50% 54%;
+  opacity: 0;
+  filter: drop-shadow(0 20px 30px rgba(15, 35, 78, 0.24));
+  -webkit-mask-image: radial-gradient(
+    44% 43% at 50% 48%,
+    #000 36%,
+    rgba(0, 0, 0, 0.48) 66%,
+    transparent 94%
+  );
+  mask-image: radial-gradient(
+    44% 43% at 50% 48%,
+    #000 36%,
+    rgba(0, 0, 0, 0.48) 66%,
+    transparent 94%
+  );
+}
+
+.vh-portrait__inner .vh-px__user-idle {
+  object-fit: contain;
+  object-position: 50% 100%;
+  opacity: 1;
+  filter: contrast(1.04) saturate(0.95);
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    #000 0%,
+    #000 76%,
+    rgba(0, 0, 0, 0.4) 92%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    #000 0%,
+    #000 76%,
+    rgba(0, 0, 0, 0.4) 92%,
+    transparent 100%
+  );
+}
+
+.vh-portrait__inner .vh-px__user-pose,
+.vh-portrait__inner .vh-px__gojo-pose {
+  object-fit: contain;
+  object-position: 50% 100%;
+  opacity: 0;
+  filter: drop-shadow(0 22px 32px rgba(8, 15, 34, 0.34));
+}
+
+.vh-portrait__inner .vh-px__debris {
+  z-index: 4;
+  object-fit: cover;
+  object-position: 50% 100%;
+  opacity: 0;
+  filter: drop-shadow(0 26px 28px rgba(0, 0, 0, 0.46));
+  -webkit-mask-image: radial-gradient(
+    50% 48% at 50% 54%,
+    #000 58%,
+    rgba(0, 0, 0, 0.55) 82%,
+    transparent 99%
+  );
+  mask-image: radial-gradient(
+    50% 48% at 50% 54%,
+    #000 58%,
+    rgba(0, 0, 0, 0.55) 82%,
+    transparent 99%
+  );
+}
+
+.vh-portrait__inner .vh-px__orb {
+  position: absolute;
+  left: 50%;
+  top: 52%;
+  width: 42%;
+  height: auto;
+  aspect-ratio: 1 / 1;
+  object-fit: contain;
+  filter: drop-shadow(0 14px 26px rgba(56, 189, 248, 0.3));
+  -webkit-mask-image: none;
+  mask-image: none;
+  opacity: 0;
+  pointer-events: none;
+  user-select: none;
+  will-change: transform, opacity;
+}
+
+.vh-portrait__inner .vh-px__flash {
+  position: absolute;
+  left: 50%;
+  top: 52%;
+  width: 62%;
+  aspect-ratio: 1 / 1;
+  border-radius: 50%;
+  opacity: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    circle,
+    rgba(240, 249, 255, 0.95) 0%,
+    rgba(192, 132, 252, 0.6) 30%,
+    rgba(56, 189, 248, 0.28) 58%,
+    transparent 78%
+  );
+  will-change: transform, opacity;
+}
+
+@media (hover: none), (pointer: coarse), (prefers-reduced-motion: reduce) {
+  .vh-portrait__inner .vh-px__backdrop,
+  .vh-portrait__inner .vh-px__clouds,
+  .vh-portrait__inner .vh-px__orbs,
+  .vh-portrait__inner .vh-px__user-pose,
+  .vh-portrait__inner .vh-px__gojo-pose,
+  .vh-portrait__inner .vh-px__debris {
+    display: none !important;
+  }
+
+  .vh-portrait__inner .vh-px__user-idle {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
+/* === HERO_PORTRAIT_3D_PARALLAX_END === */

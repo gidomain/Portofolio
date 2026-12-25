@@ -21,14 +21,15 @@ export const CONTACT_LINKS: Record<
   instagram: { href: 'https://instagram.com/nugist', external: true },
 };
 
-export const PORTRAIT = {
-  png: 'images/gidomain-temp.png',
-  webp: 'images/gidomain-temp.png',
-} as const;
-
-export const PORTRAIT_GOJO = {
-  png: 'images/gojo-temp.png',
-  webp: 'images/gojo-temp.png',
+export const HERO_PARALLAX = {
+  userIdle: 'images/parallax/user-idle.png',
+  sky: 'images/parallax/sky-base.jpg',
+  clouds: 'images/parallax/clouds-mid.png',
+  orbRed: 'images/parallax/orb-red.png',
+  orbBlue: 'images/parallax/orb-blue.png',
+  debris: 'images/parallax/debris-fg.png',
+  userPose: 'images/parallax/user-pose.png',
+  gojoPose: 'images/parallax/gojo-pose.png',
 } as const;
 
 export const WORK_IMAGES: Record<WorkId, string> = {

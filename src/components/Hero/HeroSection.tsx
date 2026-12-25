@@ -1,11 +1,6 @@
-import {
-  useCallback,
-  useRef,
-  type PointerEvent as ReactPointerEvent,
-  type RefObject,
-} from 'react';
+import type { RefObject } from 'react';
 import { dict } from '../../i18n';
-import { PORTRAIT, SOCIAL_LINKS } from '../../data/site';
+import { HERO_PARALLAX, SOCIAL_LINKS } from '../../data/site';
 import { asset } from '../../lib/paths';
 import { useHeroMotion } from '../../hooks/useHeroMotion';
 import { ChannelIcon } from '../icons/ChannelIcon';
@@ -30,32 +25,6 @@ export function HeroSection({
   scrubRef,
   presenceTyping,
 }: HeroSectionProps) {
-  const portraitRef = useRef<HTMLElement | null>(null);
-
-  const handlePortraitMove = useCallback(
-    (e: ReactPointerEvent<HTMLElement>) => {
-      if (reduced || (e.pointerType !== 'mouse' && e.pointerType !== 'pen')) {
-        return;
-      }
-      const el = portraitRef.current;
-      if (!el) return;
-      const r = el.getBoundingClientRect();
-      if (!r.width || !r.height) return;
-      const x = Math.min(100, Math.max(0, ((e.clientX - r.left) / r.width) * 100));
-      const y = Math.min(100, Math.max(0, ((e.clientY - r.top) / r.height) * 100));
-      el.style.setProperty('--gx', `${x.toFixed(1)}%`);
-      el.style.setProperty('--gy', `${y.toFixed(1)}%`);
-      const inEyeHotspot = y >= 12 && y <= 42 && x >= 25 && x <= 75;
-      el.dataset.gojo = inEyeHotspot ? 'active' : 'idle';
-    },
-    [reduced]
-  );
-
-  const handlePortraitLeave = useCallback(() => {
-    const el = portraitRef.current;
-    if (el) el.dataset.gojo = 'idle';
-  }, []);
-
   useHeroMotion({
     heroRef,
     scrubRef,
@@ -91,27 +60,98 @@ export function HeroSection({
           ))}
         </p>
 
-        <figure
-          className="vh-portrait"
-          ref={portraitRef}
-          data-gojo="idle"
-          onPointerMove={handlePortraitMove}
-          onPointerLeave={handlePortraitLeave}
-        >
+        <figure className="vh-portrait">
           <div className="vh-portrait__tilt">
             <div className="vh-portrait__inner">
-              <picture>
-                <source srcSet={asset(PORTRAIT.webp)} type="image/webp" />
+              <div className="vh-px" data-parallax="idle" data-phase="idle">
+                <div className="vh-px__backdrop" aria-hidden="true">
+                  <img
+                    className="vh-px__layer vh-px__sky"
+                    src={asset(HERO_PARALLAX.sky)}
+                    alt=""
+                    width={900}
+                    height={1600}
+                    fetchPriority="low"
+                    decoding="async"
+                  />
+                </div>
+
                 <img
-                  src={asset(PORTRAIT.png)}
-                  alt={dict.hero.portraitAlt}
-                  width={1024}
-                  height={1536}
-                  fetchPriority="high"
+                  className="vh-px__layer vh-px__clouds"
+                  src={asset(HERO_PARALLAX.clouds)}
+                  alt=""
+                  aria-hidden="true"
+                  width={900}
+                  height={1600}
+                  fetchPriority="low"
                   decoding="async"
                 />
-              </picture>
-              <span className="vh-portrait__gojo" aria-hidden="true" />
+
+                <div className="vh-px__subject">
+                  <img
+                    className="vh-px__layer vh-px__user-idle"
+                    src={asset(HERO_PARALLAX.userIdle)}
+                    alt={dict.hero.portraitAlt}
+                    width={900}
+                    height={1600}
+                    fetchPriority="high"
+                    decoding="async"
+                  />
+                  <img
+                    className="vh-px__layer vh-px__user-pose"
+                    src={asset(HERO_PARALLAX.userPose)}
+                    alt=""
+                    aria-hidden="true"
+                    width={900}
+                    height={1600}
+                    fetchPriority="low"
+                    decoding="async"
+                  />
+                  <img
+                    className="vh-px__layer vh-px__gojo-pose"
+                    src={asset(HERO_PARALLAX.gojoPose)}
+                    alt=""
+                    aria-hidden="true"
+                    width={900}
+                    height={1600}
+                    fetchPriority="low"
+                    decoding="async"
+                  />
+                </div>
+
+                <img
+                  className="vh-px__layer vh-px__debris"
+                  src={asset(HERO_PARALLAX.debris)}
+                  alt=""
+                  aria-hidden="true"
+                  width={900}
+                  height={1600}
+                  fetchPriority="low"
+                  decoding="async"
+                />
+
+                <div className="vh-px__orbs" aria-hidden="true">
+                  <img
+                    className="vh-px__orb vh-px__orb--red"
+                    src={asset(HERO_PARALLAX.orbRed)}
+                    alt=""
+                    width={640}
+                    height={640}
+                    fetchPriority="low"
+                    decoding="async"
+                  />
+                  <img
+                    className="vh-px__orb vh-px__orb--blue"
+                    src={asset(HERO_PARALLAX.orbBlue)}
+                    alt=""
+                    width={640}
+                    height={640}
+                    fetchPriority="low"
+                    decoding="async"
+                  />
+                  <span className="vh-px__flash" />
+                </div>
+              </div>
             </div>
           </div>
         </figure>

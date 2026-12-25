@@ -16,10 +16,6 @@ const INTRO_TYPE_SPEED = 13; // ms per character
 const CLICKABLE_SELECTOR = 'a[href], button, [role="button"], input, select, textarea, summary, label[for], .nav-link, .nav-control, .nav-lang button';
 
 const AMBIENT_SELECTOR = [
-  '.vh-title',
-  '.vh-intro',
-  '.vh-btn',
-  '.vh-socials a',
   '.section-title',
   '.section-lead',
   '.about-lead',
@@ -354,6 +350,7 @@ export function createPresenceEngine({
   let youFlip = false;
   let youFlipY = false;
   let youCw = 48;
+  const youChipWidths = new Map<string, number>();
   let unsubscribeScroll: (() => void) | null = null;
   let visibilityListener: (() => void) | null = null;
   let pointerListener: ((event: PointerEvent) => void) | null = null;
@@ -440,7 +437,7 @@ export function createPresenceEngine({
   }
 
   /* ---- visitor "Kamu / You" badge (desktop pointer only) --------- */
-  const youCur = makeEl('div', 'pcur pcur--you', container);
+  const youCur = makeEl('div', 'pcur pcur--you', document.body);
   const youSvg = document.createElementNS(SVG_NS, 'svg');
   youSvg.setAttribute('viewBox', '0 0 18 20');
   youSvg.setAttribute('width', '18');
@@ -587,12 +584,13 @@ export function createPresenceEngine({
 
   // Edge-biased random point clear of navbar, other cursors, and text blocks.
   function randomPoint(): { fx: number; fy: number } {
-    let best = { fx: 0.1, fy: 0.5 };
+    const heroInView = getScrubProgress() < 0.72;
+    let best = { fx: 0.1, fy: heroInView ? 0.28 : 0.5 };
     let bestScore = -Infinity;
     for (let n = 0; n < 8; n++) {
       let fx = Math.random() < 0.5 ? rand(0.03, 0.17) : rand(0.83, 0.96);
       fx = Math.min(fx, 1 - 96 / window.innerWidth);
-      const fy = rand(0.18, 0.88);
+      const fy = heroInView ? rand(0.16, 0.44) : rand(0.18, 0.88);
       const px = fx * window.innerWidth;
       const py = fy * window.innerHeight;
       let score = Infinity;
@@ -602,6 +600,11 @@ export function createPresenceEngine({
       if (!Number.isFinite(score)) score = 500;
       const under = document.elementFromPoint(px + 30, py + 24);
       if (
+        under &&
+        under.closest('.vh-copy, .vh-meta, .vh-portrait, .vh-btns')
+      ) {
+        score *= 0.05;
+      } else if (
         under &&
         under.closest(
           'header, h1, h2, h3, p, a, button, input, textarea, label, blockquote'
@@ -618,7 +621,6 @@ export function createPresenceEngine({
   }
 
   function pickTarget(): Element | null {
-    const scrubP = getScrubProgress();
     const claimed = new Set<Element>();
     for (const c of cursors) {
       if (c.busy && c.claim) claimed.add(c.claim);
@@ -628,8 +630,9 @@ export function createPresenceEngine({
     ).filter(
       (node) =>
         !claimed.has(node) &&
-        !node.closest('.presence, .site-header, .nav-orb, dialog, [inert]') &&
-        !(scrubP > 0.08 && node.closest('.vh-copy, .vh-meta')) &&
+        !node.closest(
+          '.presence, .site-header, .nav-orb, dialog, [inert], .vh-copy, .vh-meta'
+        ) &&
         visibleRect(rectOf(node))
     );
     if (!nodes.length) return null;
@@ -711,6 +714,7 @@ export function createPresenceEngine({
     syncCanvasSize();
     refreshScrollLayout();
     for (const cur of cursors) measureChipWidth(cur);
+    youChipWidths.clear();
     if (youVisible) measureYouChip();
   }
 
@@ -764,11 +768,12 @@ export function createPresenceEngine({
     }
 
     if (youVisible && pointerX > -1000) {
-      const follow = Math.min(1, dt * 26);
-      youX += (pointerX - youX) * follow;
-      youY += (pointerY - youY) * follow;
+      // Track the latest pointer position directly on each animation frame.
+      // Keep RAF synchronization without introducing cursor-follow lag.
+      youX = pointerX;
+      youY = pointerY;
       const clampedYouY = clamp(youY, 4, window.innerHeight - 28);
-      youCur.style.transform = `translate3d(${(youX + 4).toFixed(1)}px, ${(clampedYouY + 4).toFixed(1)}px, 0)`;
+      // Cursor position is updated directly by pointermove.
       const yRoom = window.innerWidth - youX - 24 - youCw;
       if (!youFlip && yRoom < 28) {
         youFlip = true;
@@ -1356,22 +1361,45 @@ export function createPresenceEngine({
       if (event.pointerType === 'mouse' || event.pointerType === 'pen') {
         pointerX = event.clientX;
         pointerY = event.clientY;
-        const hitEl = document.elementFromPoint(pointerX, pointerY);
-        const targetEl = hitEl ?? (event.target instanceof Element ? event.target : null);
+
+        // LOCAL CURSOR: DIRECT POINTER EVENT TRACKING
+        // Do not wait for the shared collaborator animation loop.
+        youX = pointerX;
+        youY = pointerY;
+
+        const cursorY = clamp(
+          pointerY,
+          4,
+          window.innerHeight - 28
+        );
+
+        youCur.style.transform =
+          `translate3d(${(pointerX + 4).toFixed(1)}px, ${(cursorY + 4).toFixed(1)}px, 0)`;
+        // Use the event target from the browser's own hit test instead of
+        // calling elementFromPoint() here: a synchronous hit test after the
+        // transform write forces style/layout work on every pointer move.
+        const targetEl = event.target instanceof Element ? event.target : null;
         const isClickable = Boolean(targetEl && targetEl.closest(CLICKABLE_SELECTOR));
         const nextLabel = isClickable ? messages.clickHint : messages.you;
         if (nextLabel !== lastYouLabel) {
           lastYouLabel = nextLabel;
           youChip.textContent = nextLabel;
-          measureYouChip();
+          const cachedWidth = youChipWidths.get(nextLabel);
+          if (cachedWidth !== undefined) {
+            youCw = cachedWidth;
+          } else {
+            measureYouChip();
+            if (youChip.isConnected) youChipWidths.set(nextLabel, youCw);
+          }
         }
         if (!youVisible) {
           youX = pointerX;
           youY = pointerY;
           youVisible = true;
-          youCur.style.transform = `translate3d(${(youX + 4).toFixed(1)}px, ${(youY + 4).toFixed(1)}px, 0)`;
-          youCur.classList.add('is-visible'); document.body.classList.add('has-you-cursor');
+          youCur.classList.add('is-visible');
+          document.body.classList.add('has-you-cursor');
           measureYouChip();
+          youChipWidths.set(lastYouLabel, youCw);
         }
       }
     };
@@ -1497,6 +1525,7 @@ export function createPresenceEngine({
     enabled = false;
     stopLoop();
     detachListeners();
+    youCur.remove();
     for (const cur of cursors) {
       cur.claimToken++;
       cancelDraw(cur, true);

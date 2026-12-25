@@ -1,5 +1,6 @@
 import { useEffect, useRef, type RefObject } from 'react';
 import { playEntrance } from '../motion/entrance';
+import { createHeroPortraitParallax } from '../motion/heroPortraitParallax';
 import { createScrollScrub } from '../motion/scrollScrub';
 
 interface HeroMotionOptions {
@@ -12,8 +13,9 @@ interface HeroMotionOptions {
 }
 
 /**
- * Wires the imperative entrance timeline and scroll scrub to the hero DOM.
- * Every frame mutates styles directly; React never re-renders on scroll.
+ * Wires the imperative entrance timeline, scroll scrub, and 3D portrait
+ * parallax to the hero DOM. Every frame mutates styles directly; React never
+ * re-renders on scroll or pointer movement.
  */
 export function useHeroMotion({
   heroRef,
@@ -43,8 +45,12 @@ export function useHeroMotion({
         scrubRef.current = p;
       },
     });
+    const destroyPortraitParallax = createHeroPortraitParallax(hero, {
+      reduced: false,
+    });
 
     return () => {
+      destroyPortraitParallax();
       destroyScrub();
       destroyEntrance();
       scrubRef.current = 0;
