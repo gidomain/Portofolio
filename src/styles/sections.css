@@ -2444,7 +2444,7 @@ a.contact-card__value:hover {
 }
 
 .ftr-giant__dot {
-  color: var(--accent);
+  color: var(--accent-surface);
 }
 
 .ftr-sticker {
