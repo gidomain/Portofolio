@@ -8,7 +8,10 @@ const clamp = (v: number, min: number, max: number): number =>
 
 /**
  * Sticky scroll-linked hero scrub + smooth desktop 3D pointer parallax.
- * Writes directly to DOM styles & CSS variables (--px, --py) with zero React state.
+ * Writes directly to element transforms with zero React state. Pointer
+ * parallax targets individual elements instead of inherited CSS variables on
+ * the hero stage, so moving the pointer does not invalidate the whole hero
+ * subtree every frame.
  */
 export function createScrollScrub(
   hero: HTMLElement,
@@ -27,6 +30,16 @@ export function createScrollScrub(
   const portraitInner = hero.querySelector<HTMLElement>('.vh-portrait__inner');
   const copy = hero.querySelector<HTMLElement>('.vh-copy');
   const meta = hero.querySelector<HTMLElement>('.vh-meta');
+  // `.vh-quantum` is owned by the intro WAAPI animation and its rings are
+  // hidden, and `.vh-portrait__inner::after` is transparent via CSS guard.
+  // Only these five visible layers follow the pointer parallax.
+  const parallax = {
+    giantBack: stage?.querySelector<HTMLElement>('.vh-giant--back') ?? null,
+    giantFront: stage?.querySelector<HTMLElement>('.vh-giant--front') ?? null,
+    portraitTilt: stage?.querySelector<HTMLElement>('.vh-portrait__tilt') ?? null,
+    lead: stage?.querySelector<HTMLElement>('.vh-lead') ?? null,
+    side: stage?.querySelector<HTMLElement>('.vh-side') ?? null,
+  };
   const pinQuery = window.matchMedia(PIN_QUERY);
   const pointerQuery = window.matchMedia(POINTER_QUERY);
 
@@ -126,24 +139,40 @@ export function createScrollScrub(
     }
   }
 
+  function applyPointerParallax(x: number, y: number): void {
+    if (parallax.giantBack) {
+      parallax.giantBack.style.transform = `translate3d(${(-12 * x).toFixed(4)}px, ${(-8 * y).toFixed(4)}px, 0)`;
+    }
+    if (parallax.giantFront) {
+      parallax.giantFront.style.transform = `translate3d(${(10 * x).toFixed(4)}px, ${(6 * y).toFixed(4)}px, 0)`;
+    }
+    if (parallax.portraitTilt) {
+      parallax.portraitTilt.style.transform =
+        `translate3d(${(14 * x).toFixed(4)}px, ${(9 * y).toFixed(4)}px, 0) ` +
+        `rotateX(${(-3.2 * y).toFixed(4)}deg) rotateY(${(3.8 * x).toFixed(4)}deg)`;
+    }
+    if (parallax.lead) {
+      parallax.lead.style.transform = `translate3d(${(6 * x).toFixed(4)}px, ${(4 * y).toFixed(4)}px, 0)`;
+    }
+    if (parallax.side) {
+      parallax.side.style.transform = `translate3d(${(6 * x).toFixed(4)}px, ${(4 * y).toFixed(4)}px, 0)`;
+    }
+  }
+
   function pointerFrame(): void {
     ptrRaf = 0;
     if (destroyed || !stage) return;
     ptrX += (ptrTargetX - ptrX) * 0.11;
     ptrY += (ptrTargetY - ptrY) * 0.11;
-    stage.style.setProperty('--px', ptrX.toFixed(4));
-    stage.style.setProperty('--py', ptrY.toFixed(4));
-    if (
-      Math.abs(ptrTargetX - ptrX) > 0.0015 ||
-      Math.abs(ptrTargetY - ptrY) > 0.0015
-    ) {
-      ptrRaf = requestAnimationFrame(pointerFrame);
-    } else {
+    const settled =
+      Math.abs(ptrTargetX - ptrX) <= 0.0015 &&
+      Math.abs(ptrTargetY - ptrY) <= 0.0015;
+    if (settled) {
       ptrX = ptrTargetX;
       ptrY = ptrTargetY;
-      stage.style.setProperty('--px', ptrX.toFixed(4));
-      stage.style.setProperty('--py', ptrY.toFixed(4));
     }
+    applyPointerParallax(ptrX, ptrY);
+    if (!settled) ptrRaf = requestAnimationFrame(pointerFrame);
   }
 
   function schedulePointer(): void {
@@ -214,8 +243,7 @@ export function createScrollScrub(
     stage?.removeEventListener('pointerleave', onPointerLeave);
     resizeObserver?.disconnect();
     hero.classList.remove('is-pinned');
-    stage?.style.removeProperty('--px');
-    stage?.style.removeProperty('--py');
+    for (const el of Object.values(parallax)) el?.style.removeProperty('transform');
     for (const chars of giantLayers) {
       chars.forEach((ch) => {
         ch.style.transform = '';

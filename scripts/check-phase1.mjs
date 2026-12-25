@@ -82,7 +82,7 @@ for (const [actual, expected] of assetCases) {
 if (!assetFailed) ok('asset resolution', `${assetCases.length} cases for / and /Portofolio/`);
 
 /* ---------- 3. Theme token WCAG AA contrast ---------- */
-const tokensCss = readFileSync(resolve(root, 'src/styles/tokens.css'), 'utf8');
+const tokensCss = readFileSync(resolve(root, 'src/styles/tokens.css'), 'utf8').replace(/\r\n/g, '\n');
 function readBlock(selector) {
   const start = tokensCss.indexOf(selector);
   if (start === -1) throw new Error(`Missing token block ${selector}`);

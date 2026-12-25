@@ -99,10 +99,11 @@
   );
   --index-badge-bg: rgba(12, 13, 11, 0.74);
   --row-hover: rgba(24, 26, 22, 0.72);
-  --glow: rgba(198, 242, 78, 0.08);
+  /* Accent-derived ambient tokens keep every section in sync with [data-accent]. */
+  --glow: color-mix(in srgb, var(--accent) 10%, transparent);
   --hero-glow: radial-gradient(
     60% 55% at 50% 62%,
-    rgba(198, 242, 78, 0.13),
+    color-mix(in srgb, var(--accent) 16%, transparent),
     transparent 70%
   );
   --hero-fade-strong: rgba(12, 13, 11, 0.86);
@@ -120,10 +121,10 @@
   --nav-rim-strong: rgba(236, 235, 228, 0.28);
   --nav-shadow: rgba(0, 0, 0, 0.56);
   --nav-highlight: rgba(255, 255, 255, 0.07);
-  --nav-sheen: rgba(198, 242, 78, 0.16);
+  --nav-sheen: color-mix(in srgb, var(--accent) 18%, transparent);
   --nav-node-bg: rgba(20, 22, 18, 0.94);
-  --nav-pill-bg: rgba(198, 242, 78, 0.13);
-  --nav-pill-border: rgba(198, 242, 78, 0.42);
+  --nav-pill-bg: color-mix(in srgb, var(--accent) 16%, transparent);
+  --nav-pill-border: color-mix(in srgb, var(--accent) 50%, transparent);
   --grid-line: rgba(236, 235, 228, 0.032);
 }
 
@@ -165,10 +166,11 @@
   );
   --index-badge-bg: rgba(244, 241, 230, 0.9);
   --row-hover: rgba(17, 19, 14, 0.05);
-  --glow: rgba(198, 242, 78, 0.32);
+  /* Light mode tints the pastel accent surface; text/borders use the darker --accent ink. */
+  --glow: color-mix(in srgb, var(--accent-surface) 30%, transparent);
   --hero-glow: radial-gradient(
     60% 55% at 50% 62%,
-    rgba(198, 242, 78, 0.32),
+    color-mix(in srgb, var(--accent-surface) 30%, transparent),
     transparent 70%
   );
   --hero-fade-strong: rgba(244, 241, 230, 0.9);
@@ -186,9 +188,176 @@
   --nav-rim-strong: rgba(17, 19, 14, 0.28);
   --nav-shadow: rgba(17, 19, 14, 0.18);
   --nav-highlight: rgba(255, 255, 255, 0.72);
-  --nav-sheen: rgba(61, 90, 11, 0.12);
+  --nav-sheen: color-mix(in srgb, var(--accent-surface) 26%, transparent);
   --nav-node-bg: rgba(244, 241, 230, 0.96);
-  --nav-pill-bg: rgba(198, 242, 78, 0.38);
-  --nav-pill-border: rgba(17, 19, 14, 0.32);
+  --nav-pill-bg: color-mix(in srgb, var(--accent-surface) 42%, transparent);
+  --nav-pill-border: color-mix(in srgb, var(--accent) 52%, transparent);
   --grid-line: rgba(17, 19, 14, 0.045);
+}
+
+/* === APPEARANCE ACCENT PRESETS === */
+/* Dark defaults (also used when data-theme is absent). Every pair is WCAG AA >= 4.5:1. */
+:root[data-accent="lime"] {
+  --accent: #c6f24e;
+  --accent-surface: #c6f24e;
+  --on-accent: #11130e;
+  --accent-surface-hover: #ecebe4;
+  --on-accent-hover: #11130e;
+}
+:root[data-accent="cyan"] {
+  --accent: #4de3f7;
+  --accent-surface: #4de3f7;
+  --on-accent: #06202a;
+  --accent-surface-hover: #ecebe4;
+  --on-accent-hover: #11130e;
+}
+:root[data-accent="amber"] {
+  --accent: #ffc23d;
+  --accent-surface: #ffc23d;
+  --on-accent: #1c1403;
+  --accent-surface-hover: #ecebe4;
+  --on-accent-hover: #11130e;
+}
+:root[data-accent="violet"] {
+  --accent: #b8a4ff;
+  --accent-surface: #b8a4ff;
+  --on-accent: #140b33;
+  --accent-surface-hover: #ecebe4;
+  --on-accent-hover: #11130e;
+}
+:root[data-accent="emerald"] {
+  --accent: #4ade9a;
+  --accent-surface: #4ade9a;
+  --on-accent: #042117;
+  --accent-surface-hover: #ecebe4;
+  --on-accent-hover: #11130e;
+}
+:root[data-accent="cobalt"] {
+  --accent: #7aaeff;
+  --accent-surface: #7aaeff;
+  --on-accent: #04152e;
+  --accent-surface-hover: #ecebe4;
+  --on-accent-hover: #11130e;
+}
+:root[data-accent="crimson"] {
+  --accent: #ff7d91;
+  --accent-surface: #ff7d91;
+  --on-accent: #2a0610;
+  --accent-surface-hover: #ecebe4;
+  --on-accent-hover: #11130e;
+}
+:root[data-accent="rose"] {
+  --accent: #ff98cd;
+  --accent-surface: #ff98cd;
+  --on-accent: #2b0a1c;
+  --accent-surface-hover: #ecebe4;
+  --on-accent-hover: #11130e;
+}
+:root[data-accent="gold"] {
+  --accent: #ffd76a;
+  --accent-surface: #ffd76a;
+  --on-accent: #241703;
+  --accent-surface-hover: #ecebe4;
+  --on-accent-hover: #11130e;
+}
+:root[data-accent="indigo"] {
+  --accent: #9eabff;
+  --accent-surface: #9eabff;
+  --on-accent: #0d1236;
+  --accent-surface-hover: #ecebe4;
+  --on-accent-hover: #11130e;
+}
+:root[data-accent="coral"] {
+  --accent: #ff9a7c;
+  --accent-surface: #ff9a7c;
+  --on-accent: #2b0d05;
+  --accent-surface-hover: #ecebe4;
+  --on-accent-hover: #11130e;
+}
+
+/* Light overrides: darker accent ink for text/borders, bright pastel surface for buttons. */
+[data-theme="light"][data-accent="lime"] {
+  --accent: #3d5a0b;
+  --accent-surface: #c6f24e;
+  --on-accent: #11130e;
+  --accent-surface-hover: #3d5a0b;
+  --on-accent-hover: #f4f1e6;
+}
+[data-theme="light"][data-accent="cyan"] {
+  --accent: #0a607d;
+  --accent-surface: #67e8f9;
+  --on-accent: #06202a;
+  --accent-surface-hover: #0a607d;
+  --on-accent-hover: #f4f1e6;
+}
+[data-theme="light"][data-accent="amber"] {
+  --accent: #7a4b00;
+  --accent-surface: #ffd166;
+  --on-accent: #1c1403;
+  --accent-surface-hover: #7a4b00;
+  --on-accent-hover: #f4f1e6;
+}
+[data-theme="light"][data-accent="violet"] {
+  --accent: #5636b8;
+  --accent-surface: #c4b5fd;
+  --on-accent: #140b33;
+  --accent-surface-hover: #5636b8;
+  --on-accent-hover: #f4f1e6;
+}
+[data-theme="light"][data-accent="emerald"] {
+  --accent: #0a6b4a;
+  --accent-surface: #6ee7b7;
+  --on-accent: #042117;
+  --accent-surface-hover: #0a6b4a;
+  --on-accent-hover: #f4f1e6;
+}
+[data-theme="light"][data-accent="cobalt"] {
+  --accent: #1a4cb8;
+  --accent-surface: #93c5fd;
+  --on-accent: #04152e;
+  --accent-surface-hover: #1a4cb8;
+  --on-accent-hover: #f4f1e6;
+}
+[data-theme="light"][data-accent="crimson"] {
+  --accent: #a8132f;
+  --accent-surface: #fda4af;
+  --on-accent: #2a0610;
+  --accent-surface-hover: #a8132f;
+  --on-accent-hover: #f4f1e6;
+}
+[data-theme="light"][data-accent="rose"] {
+  --accent: #a61b5d;
+  --accent-surface: #f9a8d4;
+  --on-accent: #2b0a1c;
+  --accent-surface-hover: #a61b5d;
+  --on-accent-hover: #f4f1e6;
+}
+[data-theme="light"][data-accent="gold"] {
+  --accent: #6f4e00;
+  --accent-surface: #fcd34d;
+  --on-accent: #241703;
+  --accent-surface-hover: #6f4e00;
+  --on-accent-hover: #f4f1e6;
+}
+[data-theme="light"][data-accent="indigo"] {
+  --accent: #3538a8;
+  --accent-surface: #a5b4fc;
+  --on-accent: #0d1236;
+  --accent-surface-hover: #3538a8;
+  --on-accent-hover: #f4f1e6;
+}
+[data-theme="light"][data-accent="coral"] {
+  --accent: #a8371c;
+  --accent-surface: #fca58a;
+  --on-accent: #2b0d05;
+  --accent-surface-hover: #a8371c;
+  --on-accent-hover: #f4f1e6;
+}
+/* === END APPEARANCE ACCENT PRESETS === */
+
+:root[data-accent-mix="prism"] {
+  --hero-glow:
+    radial-gradient(48% 44% at 24% 48%, rgba(255, 90, 54, 0.24), transparent 72%),
+    radial-gradient(48% 44% at 76% 44%, rgba(6, 182, 212, 0.22), transparent 72%),
+    radial-gradient(56% 52% at 50% 68%, rgba(217, 70, 239, 0.2), transparent 74%);
 }

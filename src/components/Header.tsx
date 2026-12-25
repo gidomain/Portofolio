@@ -1,34 +1,47 @@
 import {
   useCallback,
   useEffect,
-  useMemo,
   useRef,
   useState,
   type CSSProperties,
 } from 'react';
+import { createPortal } from 'react-dom';
 import type { PresenceState } from '../hooks/usePresence';
 import { activeLocale, dict } from '../i18n';
-import type { Locale, SectionId } from '../i18n/types';
-import { localePageHref } from '../lib/paths';
+import type { SectionId } from '../i18n/types';
+import { asset, localePageHref } from '../lib/paths';
 import { subscribeScroll } from '../lib/scroll';
 import { useTheme } from '../theme';
 import { PresenceToggle } from './Hero/PresenceToggle';
-import {
-  computeRadialLayout,
-  type LayoutNodeInput,
-  type PlacedNode,
-  type RadialLayoutResult,
-} from './nav/radialLayout';
+import { RADIAL_MIN_TARGET } from './nav/radialLayout';
 
 const COMPACT_QUERY = '(max-width: 900px)';
-const NAV_NODE_WIDTH_DESKTOP = 112;
-const NAV_NODE_WIDTH_COMPACT = 86;
-const NODE_SIZE = 44;
-const ORB_IDS = {
-  theme: 'orb-theme',
-  langId: 'orb-lang-id',
-  langEn: 'orb-lang-en',
+const ACCENT_STORAGE_KEY = 'anugrah:accent';
+
+const CELESTIAL_IMAGES = {
+  themeLight: asset('images/orbit/sun-3d.webp'),
+  themeDark: asset('images/orbit/moon-3d.webp'),
+  core: asset('images/orbit/core-astrolabe.webp'),
+  crew: asset('images/orbit/crew-3d.webp'),
+  close: asset('images/orbit/close-3d.webp'),
+  spire: asset('images/orbit/spire-3d.webp'),
 } as const;
+
+const ACCENTS = [
+  { id: 'lime', label: 'Lime', image: asset('images/orbit/planet-lime.webp') },
+  { id: 'cyan', label: 'Cyan', image: asset('images/orbit/planet-cyan.webp') },
+  { id: 'amber', label: 'Amber', image: asset('images/orbit/planet-amber.webp') },
+  { id: 'violet', label: 'Violet', image: asset('images/orbit/planet-violet.webp') },
+  { id: 'emerald', label: 'Emerald', image: asset('images/orbit/planet-emerald.webp') },
+  { id: 'cobalt', label: 'Cobalt', image: asset('images/orbit/planet-cobalt.webp') },
+  { id: 'crimson', label: 'Crimson', image: asset('images/orbit/planet-crimson.webp') },
+  { id: 'rose', label: 'Rose', image: asset('images/orbit/planet-rose.webp') },
+  { id: 'gold', label: 'Gold', image: asset('images/orbit/planet-gold.webp') },
+  { id: 'indigo', label: 'Indigo', image: asset('images/orbit/planet-indigo.webp') },
+  { id: 'coral', label: 'Coral', image: asset('images/orbit/planet-coral.webp') },
+] as const;
+
+type AccentTone = (typeof ACCENTS)[number]['id'];
 
 interface HeaderProps {
   presence: PresenceState;
@@ -36,6 +49,10 @@ interface HeaderProps {
 
 function matches(query: string): boolean {
   return typeof window !== 'undefined' && window.matchMedia(query).matches;
+}
+
+function isAccentTone(value: string | null): value is AccentTone {
+  return value !== null && ACCENTS.some((item) => item.id === value);
 }
 
 function formatBogorClock(): string {
@@ -77,6 +94,144 @@ function ThemeGlyph({ theme }: { theme: 'dark' | 'light' }) {
   );
 }
 
+const ORBIT_ROOT_STYLE = {
+  '--orbit-min-target': `${RADIAL_MIN_TARGET}px`,
+} as CSSProperties;
+
+const DIAL_TICKS = Array.from({ length: 72 }, (_, index) => index);
+const ZODIAC_MARKS = Array.from({ length: 12 }, (_, index) => index);
+const INNER_RAYS = Array.from({ length: 24 }, (_, index) => index);
+const CARDINAL_ANGLES = [0, 90, 180, 270] as const;
+const STAR_GLYPHS = [
+  { x: 162, y: 38, s: 1 },
+  { x: 168, y: 160, s: 0.9 },
+  { x: 34, y: 162, s: 1 },
+  { x: 38, y: 36, s: 0.85 },
+  { x: 146, y: 66, s: 0.65 },
+  { x: 54, y: 136, s: 0.65 },
+] as const;
+
+function OrbitDial() {
+  return (
+    <svg
+      className="orbit-dial"
+      viewBox="0 0 200 200"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <g>
+        <circle
+          className="orbit-dial__ring orbit-dial__ring--outer"
+          cx="100"
+          cy="100"
+          r="98"
+          vectorEffect="non-scaling-stroke"
+        />
+        <circle
+          className="orbit-dial__ring orbit-dial__ring--bezel"
+          cx="100"
+          cy="100"
+          r="93.5"
+          vectorEffect="non-scaling-stroke"
+        />
+        <circle
+          className="orbit-dial__ring orbit-dial__ring--dashed"
+          cx="100"
+          cy="100"
+          r="84"
+          vectorEffect="non-scaling-stroke"
+        />
+        <circle
+          className="orbit-dial__ring orbit-dial__ring--mid"
+          cx="100"
+          cy="100"
+          r="66"
+          vectorEffect="non-scaling-stroke"
+        />
+        <circle
+          className="orbit-dial__ring orbit-dial__ring--inner"
+          cx="100"
+          cy="100"
+          r="41"
+          vectorEffect="non-scaling-stroke"
+        />
+        <circle
+          className="orbit-dial__ring orbit-dial__ring--bezel"
+          cx="100"
+          cy="100"
+          r="34"
+          vectorEffect="non-scaling-stroke"
+        />
+
+        {INNER_RAYS.map((ray) => (
+          <line
+            key={ray}
+            className="orbit-dial__ray"
+            x1="100"
+            y1="34"
+            x2="100"
+            y2="41"
+            transform={`rotate(${ray * 15} 100 100)`}
+            vectorEffect="non-scaling-stroke"
+          />
+        ))}
+
+        {DIAL_TICKS.map((tick) => (
+          <line
+            key={tick}
+            className={
+              tick % 6 === 0
+                ? 'orbit-dial__tick is-major'
+                : 'orbit-dial__tick'
+            }
+            x1="100"
+            y1="2"
+            x2="100"
+            y2={tick % 6 === 0 ? 11 : 6.5}
+            transform={`rotate(${tick * 5} 100 100)`}
+            vectorEffect="non-scaling-stroke"
+          />
+        ))}
+
+        {ZODIAC_MARKS.map((mark) => (
+          <polygon
+            key={mark}
+            className="orbit-dial__diamond"
+            points="100,11.5 101.6,13.5 100,15.5 98.4,13.5"
+            transform={`rotate(${mark * 30 + 15} 100 100)`}
+          />
+        ))}
+
+        {CARDINAL_ANGLES.map((deg) => (
+          <g key={deg} transform={`rotate(${deg} 100 100)`}>
+            <line
+              className="orbit-dial__axis"
+              x1="100"
+              y1="41"
+              x2="100"
+              y2="93.5"
+              vectorEffect="non-scaling-stroke"
+            />
+            <polygon
+              className="orbit-dial__spire"
+              points="100,42 102.3,58 100,64 97.7,58"
+            />
+          </g>
+        ))}
+
+        {STAR_GLYPHS.map((st, idx) => (
+          <path
+            key={idx}
+            className="orbit-dial__star"
+            d="M0,-3.6 L0.9,-0.9 L3.6,0 L0.9,0.9 L0,3.6 L-0.9,0.9 L-3.6,0 L-0.9,-0.9 Z"
+            transform={`translate(${st.x} ${st.y}) scale(${st.s})`}
+          />
+        ))}
+      </g>
+    </svg>
+  );
+}
+
 export function Header({ presence }: HeaderProps) {
   const { theme, toggleTheme } = useTheme();
   const [open, setOpen] = useState(false);
@@ -86,13 +241,22 @@ export function Header({ presence }: HeaderProps) {
   const [hash, setHash] = useState(() =>
     typeof window !== 'undefined' ? window.location.hash : ''
   );
-  const [layout, setLayout] = useState<RadialLayoutResult | null>(null);
+  const [accent, setAccent] = useState<AccentTone>(() => {
+    try {
+      const saved = localStorage.getItem(ACCENT_STORAGE_KEY);
+      if (isAccentTone(saved)) return saved;
+    } catch {
+      /* storage unavailable */
+    }
+    return 'lime';
+  });
 
   const headerRef = useRef<HTMLElement>(null);
   const capsuleRef = useRef<HTMLDivElement>(null);
   const navRef = useRef<HTMLElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const orbRef = useRef<HTMLDivElement>(null);
+  const orbitRootRef = useRef<HTMLDivElement>(null);
   const linkRefs = useRef(new Map<SectionId, HTMLAnchorElement>());
   const openRef = useRef(open);
   openRef.current = open;
@@ -100,23 +264,6 @@ export function Header({ presence }: HeaderProps) {
   const themeLabel =
     theme === 'dark' ? dict.ui.themeToggle.toLight : dict.ui.themeToggle.toDark;
   const pageSuffix = hash || '';
-
-  const orbSpecs = useMemo<LayoutNodeInput[]>(() => {
-    const navWidth = compact ? NAV_NODE_WIDTH_COMPACT : NAV_NODE_WIDTH_DESKTOP;
-    const specs: LayoutNodeInput[] = dict.nav.map((link) => ({
-      id: `nav-${link.id}`,
-      width: navWidth,
-      height: NODE_SIZE,
-    }));
-    if (compact) {
-      specs.push(
-        { id: ORB_IDS.theme, width: NODE_SIZE, height: NODE_SIZE },
-        { id: ORB_IDS.langId, width: NODE_SIZE, height: NODE_SIZE },
-        { id: ORB_IDS.langEn, width: NODE_SIZE, height: NODE_SIZE }
-      );
-    }
-    return specs;
-  }, [compact]);
 
   /* ---------- Bogor WIB live clock (updates every 30s) ---------- */
   useEffect(() => {
@@ -278,33 +425,17 @@ export function Header({ presence }: HeaderProps) {
     el?.style.setProperty('--tilt-y', '0deg');
   }, [open]);
 
-  /* ---------- radial layout while open ---------- */
+  /* ---------- accent preset persistence ---------- */
   useEffect(() => {
-    if (!open) {
-      setLayout(null);
-      return;
+    document.documentElement.dataset.accent = accent;
+    if (open) document.documentElement.dataset.accentMix = 'prism';
+    else delete document.documentElement.dataset.accentMix;
+    try {
+      localStorage.setItem(ACCENT_STORAGE_KEY, accent);
+    } catch {
+      /* storage unavailable */
     }
-    const compute = (): void => {
-      const trigger = triggerRef.current?.getBoundingClientRect();
-      if (!trigger) return;
-      setLayout(
-        computeRadialLayout({
-          viewportWidth: window.innerWidth,
-          viewportHeight: window.innerHeight,
-          trigger: {
-            left: trigger.left,
-            top: trigger.top,
-            width: trigger.width,
-            height: trigger.height,
-          },
-          nodes: orbSpecs,
-        })
-      );
-    };
-    compute();
-    window.addEventListener('resize', compute);
-    return () => window.removeEventListener('resize', compute);
-  }, [open, orbSpecs]);
+  }, [accent]);
 
   const close = useCallback((): void => {
     setOpen(false);
@@ -312,6 +443,56 @@ export function Header({ presence }: HeaderProps) {
       triggerRef.current?.focus({ preventScroll: true });
     });
   }, []);
+
+  /* ---------- lightweight pointer parallax inside open radial orbit ---------- */
+  useEffect(() => {
+    if (!open) return;
+    const root = orbitRootRef.current;
+    if (!root) return;
+    if (!matches('(hover: hover) and (pointer: fine)')) return;
+    if (matches('(prefers-reduced-motion: reduce)')) return;
+
+    let raf = 0;
+    let nx = 0;
+    let ny = 0;
+    let cx = 0;
+    let cy = 0;
+
+    const tick = (): void => {
+      raf = 0;
+      cx += (nx - cx) * 0.16;
+      cy += (ny - cy) * 0.16;
+      root.style.setProperty('--orb-px', cx.toFixed(3));
+      root.style.setProperty('--orb-py', cy.toFixed(3));
+      if (Math.abs(nx - cx) > 0.002 || Math.abs(ny - cy) > 0.002) {
+        raf = requestAnimationFrame(tick);
+      }
+    };
+
+    const onMove = (event: PointerEvent): void => {
+      const w = Math.max(window.innerWidth, 1);
+      const h = Math.max(window.innerHeight, 1);
+      nx = Math.max(-1, Math.min(1, (event.clientX / w - 0.5) * 2));
+      ny = Math.max(-1, Math.min(1, (event.clientY / h - 0.5) * 2));
+      if (!raf) raf = requestAnimationFrame(tick);
+    };
+
+    const onLeave = (): void => {
+      nx = 0;
+      ny = 0;
+      if (!raf) raf = requestAnimationFrame(tick);
+    };
+
+    window.addEventListener('pointermove', onMove, { passive: true });
+    document.addEventListener('pointerleave', onLeave);
+    return () => {
+      window.removeEventListener('pointermove', onMove);
+      document.removeEventListener('pointerleave', onLeave);
+      if (raf) cancelAnimationFrame(raf);
+      root.style.removeProperty('--orb-px');
+      root.style.removeProperty('--orb-py');
+    };
+  }, [open]);
 
   /* ---------- dialog a11y: focus trap, inert, scroll lock, Escape ---------- */
   useEffect(() => {
@@ -370,88 +551,6 @@ export function Header({ presence }: HeaderProps) {
       document.body.style.overflow = bodyOverflow;
     };
   }, [open, close]);
-
-  const nodeStyle = (node: PlacedNode, index: number): CSSProperties =>
-    ({
-      '--orb-x': `${node.left}px`,
-      '--orb-y': `${node.top}px`,
-      '--orb-i': index,
-      width: `${node.width}px`,
-      height: `${node.height}px`,
-    }) as CSSProperties;
-
-  const renderNode = (node: PlacedNode, index: number) => {
-    const style = nodeStyle(node, index);
-    if (node.id.startsWith('nav-')) {
-      const id = node.id.slice(4) as SectionId;
-      const linkIndex = dict.nav.findIndex((item) => item.id === id);
-      const link = dict.nav[linkIndex];
-      if (!link) return null;
-      return (
-        <a
-          key={node.id}
-          href={`#${link.id}`}
-          className={`nav-orb__node nav-orb__node--link${
-            active === link.id ? ' is-active' : ''
-          }`}
-          style={style}
-          aria-current={active === link.id ? 'location' : undefined}
-          onClick={close}
-        >
-          <span className="nav-orb__num" aria-hidden="true">
-            {String(linkIndex + 1).padStart(2, '0')}
-          </span>
-          <span>{link.label}</span>
-        </a>
-      );
-    }
-    if (node.id === ORB_IDS.theme) {
-      return (
-        <button
-          key={node.id}
-          type="button"
-          className="nav-orb__node nav-orb__node--control"
-          style={style}
-          aria-label={themeLabel}
-          aria-pressed={theme === 'light'}
-          onClick={(event) => {
-            const origin = event.currentTarget;
-            close();
-            toggleTheme(origin);
-          }}
-        >
-          <ThemeGlyph theme={theme} />
-        </button>
-      );
-    }
-    if (node.id === ORB_IDS.langId || node.id === ORB_IDS.langEn) {
-      const locale: Locale = node.id === ORB_IDS.langEn ? 'en' : 'id';
-      return (
-        <a
-          key={node.id}
-          href={`${localePageHref(locale)}${pageSuffix}`}
-          hrefLang={locale}
-          lang={locale}
-          className={`nav-orb__node nav-orb__node--lang${
-            activeLocale === locale ? ' is-active' : ''
-          }`}
-          style={style}
-          aria-current={activeLocale === locale ? 'page' : undefined}
-          aria-label={
-            locale === activeLocale
-              ? dict.ui.languageSwitch.ariaLabel
-              : locale === 'en'
-                ? 'English'
-                : 'Bahasa Indonesia'
-          }
-          onClick={close}
-        >
-          {locale.toUpperCase()}
-        </a>
-      );
-    }
-    return null;
-  };
 
   return (
     <>
@@ -574,24 +673,157 @@ export function Header({ presence }: HeaderProps) {
         </div>
       </header>
 
-      {open && layout ? (
+      {open ? createPortal((
         <div
           id="nav-orb"
-          className="nav-orb"
+          className="nav-orb is-open"
           role="dialog"
           aria-modal="true"
           aria-label={dict.ui.orb.label}
           ref={orbRef}
-          data-mode={layout.mode}
         >
           <div
             className="nav-orb__backdrop"
             aria-hidden="true"
             onClick={close}
           />
-          {layout.nodes.map((node, index) => renderNode(node, index))}
+          <div
+            ref={orbitRootRef}
+            className="radial-orbit-root"
+            role="group"
+            aria-label={dict.ui.orb.controls}
+            style={ORBIT_ROOT_STYLE}
+          >
+            <span className="orbit-sat" aria-hidden="true" />
+            <img className="orbit-spires orbit-spires--v" src={CELESTIAL_IMAGES.spire} alt="" aria-hidden="true" draggable={false} />
+            <img className="orbit-spires orbit-spires--h" src={CELESTIAL_IMAGES.spire} alt="" aria-hidden="true" draggable={false} />
+            <OrbitDial />
+            <div className="orbit-ring orbit-ring--control" aria-hidden="true" />
+            <div className="orbit-ring orbit-ring--spectrum" aria-hidden="true" />
+            <div className="orbit-ring orbit-ring--planet" aria-hidden="true" />
+            <div className="orbit-ring orbit-ring--core" aria-hidden="true" />
+
+            <button
+              type="button"
+              className="orbit-core"
+              aria-label={`${dict.ui.orb.core} — ${dict.ui.orb.close}`}
+              title={dict.ui.orb.close}
+              onClick={close}
+            >
+              <span className="orbit-core__halo" aria-hidden="true" />
+              <img
+                className="orbit-core__img"
+                src={CELESTIAL_IMAGES.core}
+                alt=""
+                draggable={false}
+              />
+              <span className="orbit-core__label" aria-hidden="true">
+                ORBIT
+              </span>
+            </button>
+
+            <button
+              type="button"
+              className="orbit-node orbit-node--control"
+              data-orbit-role="theme"
+              aria-label={themeLabel}
+              title={themeLabel}
+              onClick={(event) => {
+                const origin = event.currentTarget;
+                close();
+                toggleTheme(origin);
+              }}
+            >
+              <span className="orbit-node__orb">
+                <img
+                  className="orbit-node__img"
+                  src={
+                    theme === 'light'
+                      ? CELESTIAL_IMAGES.themeLight
+                      : CELESTIAL_IMAGES.themeDark
+                  }
+                  alt=""
+                  draggable={false}
+                />
+              </span>
+              <span className="orbit-node__label">
+                {theme === 'light' ? dict.ui.orb.lightMode : dict.ui.orb.darkMode}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              className="orbit-node orbit-node--control"
+              data-orbit-role="crew"
+              aria-label={`${dict.ui.orb.crew}: ${
+                presence.enabled ? dict.ui.orb.crewOn : dict.ui.orb.crewOff
+              }`}
+              title={
+                presence.enabled
+                  ? dict.presence.hideTitle
+                  : dict.presence.showTitle
+              }
+              aria-pressed={presence.enabled}
+              onClick={() => presence.toggle()}
+            >
+              <span className="orbit-node__orb">
+                <img
+                  className="orbit-node__img"
+                  src={CELESTIAL_IMAGES.crew}
+                  alt=""
+                  draggable={false}
+                />
+              </span>
+              <span className="orbit-node__label">
+                {dict.ui.orb.crew}{' '}
+                {presence.enabled ? dict.ui.orb.crewOn : dict.ui.orb.crewOff}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              className="orbit-node orbit-node--control"
+              data-orbit-role="close"
+              aria-label={dict.ui.orb.close}
+              title={dict.ui.orb.close}
+              onClick={close}
+            >
+              <span className="orbit-node__orb">
+                <img
+                  className="orbit-node__img"
+                  src={CELESTIAL_IMAGES.close}
+                  alt=""
+                  draggable={false}
+                />
+              </span>
+              <span className="orbit-node__label">{dict.ui.orb.closeShort}</span>
+            </button>
+
+            {ACCENTS.map((tone) => (
+              <button
+                key={tone.id}
+                type="button"
+                className="orbit-node orbit-node--planet"
+                data-accent-swatch={tone.id}
+                aria-label={`${dict.ui.orb.accent}: ${tone.label}`}
+                title={`${dict.ui.orb.accent}: ${tone.label}`}
+                aria-pressed={accent === tone.id}
+                onClick={() => setAccent(tone.id)}
+              >
+                <span className="orbit-node__orb">
+                  <img
+                    className="orbit-node__img"
+                    src={tone.image}
+                    alt=""
+                    draggable={false}
+                  />
+                </span>
+                <span className="orbit-node__label">{tone.label}</span>
+              </button>
+            ))}
+          </div>
         </div>
-      ) : null}
+      ), document.body) : null}
     </>
   );
 }

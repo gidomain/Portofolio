@@ -603,7 +603,7 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: 50% 22%;
+  object-position: 50% 14%;
   filter: contrast(1.04) saturate(0.92);
 }
 
@@ -2681,3 +2681,30 @@ a.contact-card__value:hover {
     opacity: 1 !important;
   }
 }
+
+.about-figure__media {
+  aspect-ratio: 3 / 4;
+}
+.about-figure__media img {
+  object-fit: cover;
+  object-position: 50% 12%;
+  transform: scale(1.08);
+  transform-origin: 50% 12%;
+  filter: none;
+}
+
+/* === ABOUT GIDOMAIN PORTRAIT FIX === */
+.about-figure__media {
+  aspect-ratio: 4 / 5;
+  background: var(--bg-card);
+}
+.about-figure__media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 10%;
+  transform: none;
+  mix-blend-mode: normal;
+  filter: none;
+}
+/* === END ABOUT GIDOMAIN PORTRAIT FIX === */
