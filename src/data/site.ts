@@ -73,7 +73,7 @@ export const MARQUEE_WORDS = [
 ] as const;
 
 export const DOMAIN_MARQUEE_WORDS = [
-  'SIMRS',
+  'Enterprise HIS',
   'System Analysis',
   'Workflow Mapping',
   'PostgreSQL',

@@ -7,7 +7,7 @@ import { SectionHead } from '../SectionHead';
 const clamp = (value: number, min: number, max: number): number =>
   Math.min(max, Math.max(min, value));
 
-export function AboutSection() {
+export function AboutSection({ standalone = false }: { standalone?: boolean }) {
   const about = dict.about;
   const morph = about.morph;
   const [stage, setStage] = useState<0 | 1 | 2>(2);
@@ -47,7 +47,11 @@ export function AboutSection() {
     const update = (): void => {
       const rect = el.getBoundingClientRect();
       const vh = window.innerHeight || 900;
-      const progress = clamp((vh * 0.86 - rect.top) / (vh * 0.54), 0, 1);
+      // A standalone page starts at y = 0, so the statement sits high in the
+      // viewport: finish lighting it earlier instead of leaving the tail dim.
+      const progress = standalone
+        ? clamp((vh * 0.96 - rect.top) / (vh * 0.3), 0, 1)
+        : clamp((vh * 0.86 - rect.top) / (vh * 0.54), 0, 1);
       const total = words.length;
       for (let i = 0; i < total; i += 1) {
         const start = (i / total) * 0.82;
@@ -64,7 +68,7 @@ export function AboutSection() {
       window.removeEventListener('resize', update);
       showAll();
     };
-  }, [statementWords]);
+  }, [statementWords, standalone]);
 
   /* ---------- Gentle auto-cycle for 3-stage SIMRS morph (pauses on hover/offscreen) ---------- */
   useEffect(() => {

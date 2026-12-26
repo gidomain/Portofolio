@@ -107,6 +107,25 @@
   background-color: var(--bg-ink);
 }
 
+/* ---------- standalone single-section pages ---------- */
+main.standalone {
+  position: relative;
+  min-height: 100svh;
+}
+
+main.standalone > section:first-child {
+  border-top: 0;
+}
+
+main.standalone > section:first-child:not(.work) {
+  padding-top: calc(var(--header-h) + clamp(28px, 4.5vw, 56px));
+}
+
+/* Work owns its vertical rhythm: clear the capsule inside the pin instead. */
+main.standalone > .work:first-child .work-train:not(.is-train) .work-train__pin {
+  padding-top: calc(var(--header-h) + clamp(24px, 4vw, 48px));
+}
+
 /* ---------- shared section heading pattern ---------- */
 .section-head {
   display: grid;

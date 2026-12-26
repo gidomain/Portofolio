@@ -16,6 +16,8 @@ interface PresenceOptions {
   scrubRef: RefObject<number>;
   reduced: boolean;
   supported: boolean;
+  /** Re-create the engine when the active page swaps so hero refs stay fresh. */
+  pageKey: string;
 }
 
 export interface PresenceState {
@@ -45,6 +47,7 @@ export function usePresence({
   scrubRef,
   reduced,
   supported,
+  pageKey,
 }: PresenceOptions): PresenceState {
   const [enabled, setEnabled] = useState<boolean>(() => {
     if (reduced) return false;
@@ -79,7 +82,7 @@ export function usePresence({
     return () => {
       engine.destroy();
     };
-  }, [enabled, supported, reduced, layerRef, introRef, heroRef, scrubRef]);
+  }, [enabled, supported, reduced, layerRef, introRef, heroRef, scrubRef, pageKey]);
 
   const toggle = useCallback(() => {
     if (reduced || !supported) return;

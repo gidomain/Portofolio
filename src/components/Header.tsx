@@ -4,6 +4,7 @@ import {
   useRef,
   useState,
   type CSSProperties,
+  type MouseEvent,
 } from 'react';
 import { createPortal } from 'react-dom';
 import type { PresenceState } from '../hooks/usePresence';
@@ -45,6 +46,7 @@ type AccentTone = (typeof ACCENTS)[number]['id'];
 
 interface HeaderProps {
   presence: PresenceState;
+  page: SectionId;
 }
 
 function matches(query: string): boolean {
@@ -232,11 +234,12 @@ function OrbitDial() {
   );
 }
 
-export function Header({ presence }: HeaderProps) {
+export function Header({ presence, page }: HeaderProps) {
   const { theme, toggleTheme } = useTheme();
   const [open, setOpen] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
   const [compact, setCompact] = useState(() => matches(COMPACT_QUERY));
-  const [active, setActive] = useState<SectionId>('hero');
+  const [active, setActive] = useState<SectionId>(page);
   const [clock, setClock] = useState(() => formatBogorClock());
   const [hash, setHash] = useState(() =>
     typeof window !== 'undefined' ? window.location.hash : ''
@@ -257,6 +260,8 @@ export function Header({ presence }: HeaderProps) {
   const triggerRef = useRef<HTMLButtonElement>(null);
   const orbRef = useRef<HTMLDivElement>(null);
   const orbitRootRef = useRef<HTMLDivElement>(null);
+  const mobileTriggerRef = useRef<HTMLButtonElement>(null);
+  const mobileNavRef = useRef<HTMLDivElement>(null);
   const linkRefs = useRef(new Map<SectionId, HTMLAnchorElement>());
   const openRef = useRef(open);
   openRef.current = open;
@@ -264,6 +269,23 @@ export function Header({ presence }: HeaderProps) {
   const themeLabel =
     theme === 'dark' ? dict.ui.themeToggle.toLight : dict.ui.themeToggle.toDark;
   const pageSuffix = hash || '';
+
+  const handleHomeClick = (event: MouseEvent<HTMLAnchorElement>): void => {
+    setOpen(false);
+    if (page !== 'hero') return;
+    const currentHash = window.location.hash;
+    if (currentHash === '' || currentHash === '#' || currentHash === '#hero') {
+      event.preventDefault();
+      const prefersReduced = window.matchMedia(
+        '(prefers-reduced-motion: reduce)'
+      ).matches;
+      window.scrollTo({
+        top: 0,
+        left: 0,
+        behavior: prefersReduced ? 'auto' : 'smooth',
+      });
+    }
+  };
 
   /* ---------- Bogor WIB live clock (updates every 30s) ---------- */
   useEffect(() => {
@@ -303,6 +325,11 @@ export function Header({ presence }: HeaderProps) {
 
   /* ---------- active section indicator ---------- */
   useEffect(() => {
+    if (page !== 'hero') {
+      setActive(page);
+      return;
+    }
+    setActive('hero');
     if (typeof IntersectionObserver === 'undefined') return;
     const ratios = new Map<SectionId, number>();
     const sections = dict.nav
@@ -332,7 +359,7 @@ export function Header({ presence }: HeaderProps) {
     );
     sections.forEach((section) => observer.observe(section));
     return () => observer.disconnect();
-  }, []);
+  }, [page]);
 
   /* ---------- active pill position (transform only, no per-frame state) ---------- */
   useEffect(() => {
@@ -442,6 +469,17 @@ export function Header({ presence }: HeaderProps) {
     });
   }, []);
 
+  const closeMobile = useCallback((): void => {
+    setMobileOpen(false);
+    requestAnimationFrame(() => {
+      mobileTriggerRef.current?.focus({ preventScroll: true });
+    });
+  }, []);
+
+  useEffect(() => {
+    if (!compact && mobileOpen) setMobileOpen(false);
+  }, [compact, mobileOpen]);
+
   /* ---------- lightweight pointer parallax inside open radial orbit ---------- */
   useEffect(() => {
     if (!open) return;
@@ -550,6 +588,64 @@ export function Header({ presence }: HeaderProps) {
     };
   }, [open, close]);
 
+  /* ---------- mobile menu dialog a11y: focus trap, inert, scroll lock, Escape ---------- */
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const dialog = mobileNavRef.current;
+    const focusables = (): HTMLElement[] =>
+      dialog
+        ? Array.from(
+            dialog.querySelectorAll<HTMLElement>(
+              'a[href], button:not([disabled])'
+            )
+          )
+        : [];
+    const focusRaf = requestAnimationFrame(() => {
+      focusables()[0]?.focus({ preventScroll: true });
+    });
+    const onKeyDown = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        closeMobile();
+        return;
+      }
+      if (event.key !== 'Tab') return;
+      const items = focusables();
+      if (!items.length) return;
+      const first = items[0]!;
+      const last = items[items.length - 1]!;
+      const current = document.activeElement;
+      if (event.shiftKey) {
+        if (current === first || !dialog?.contains(current)) {
+          event.preventDefault();
+          last.focus();
+        }
+      } else if (current === last || !dialog?.contains(current)) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+
+    const main = document.querySelector('main');
+    const footer = document.querySelector('footer');
+    main?.setAttribute('inert', '');
+    footer?.setAttribute('inert', '');
+    const rootOverflow = document.documentElement.style.overflow;
+    const bodyOverflow = document.body.style.overflow;
+    document.documentElement.style.overflow = 'hidden';
+    document.body.style.overflow = 'hidden';
+
+    return () => {
+      cancelAnimationFrame(focusRaf);
+      document.removeEventListener('keydown', onKeyDown);
+      main?.removeAttribute('inert');
+      footer?.removeAttribute('inert');
+      document.documentElement.style.overflow = rootOverflow;
+      document.body.style.overflow = bodyOverflow;
+    };
+  }, [mobileOpen, closeMobile]);
+
   return (
     <>
       <header className="site-header" ref={headerRef}>
@@ -558,7 +654,7 @@ export function Header({ presence }: HeaderProps) {
             <a
               href="#hero"
               className="brand"
-              onClick={() => setOpen(false)}
+              onClick={handleHomeClick}
               aria-label={`${dict.hero.brand} — ${dict.nav[0]?.label ?? ''}`}
             >
               <span className="brand__mark" aria-hidden="true">
@@ -591,7 +687,10 @@ export function Header({ presence }: HeaderProps) {
                   }}
                   className={`nav-link${active === link.id ? ' is-active' : ''}`}
                   aria-current={active === link.id ? 'location' : undefined}
-                  onClick={() => setOpen(false)}
+                  onClick={(event) => {
+                    if (link.id === 'hero') handleHomeClick(event);
+                    else setOpen(false);
+                  }}
                 >
                   <span className="nav-link__num" aria-hidden="true">
                     {String(index + 1).padStart(2, '0')}
@@ -653,13 +752,41 @@ export function Header({ presence }: HeaderProps) {
               </button>
 
               <button
+                ref={mobileTriggerRef}
+                type="button"
+                className={`nav-control mobile-nav-trigger${mobileOpen ? ' is-open' : ''}`}
+                aria-label={
+                  mobileOpen
+                    ? dict.ui.mobileMenu.close
+                    : dict.ui.mobileMenu.open
+                }
+                aria-expanded={mobileOpen}
+                aria-controls="mobile-nav"
+                onClick={() => {
+                  const next = !mobileOpen;
+                  if (next) setOpen(false);
+                  setMobileOpen(next);
+                }}
+              >
+                <span className="mobile-nav-trigger__bars" aria-hidden="true">
+                  <i />
+                  <i />
+                  <i />
+                </span>
+              </button>
+
+              <button
                 ref={triggerRef}
                 type="button"
                 className={`nav-control nav-orb-trigger${open ? ' is-open' : ''}`}
                 aria-label={open ? dict.ui.orb.close : dict.ui.orb.open}
                 aria-expanded={open}
                 aria-controls="nav-orb"
-                onClick={() => setOpen((value) => !value)}
+                onClick={() => {
+                  const next = !open;
+                  if (next) setMobileOpen(false);
+                  setOpen(next);
+                }}
               >
                 <span className="nav-orb-trigger__bars" aria-hidden="true">
                   <i />
@@ -819,6 +946,129 @@ export function Header({ presence }: HeaderProps) {
                 <span className="orbit-node__label">{tone.label}</span>
               </button>
             ))}
+          </div>
+        </div>
+      ), document.body) : null}
+
+      {mobileOpen ? createPortal((
+        <div
+          id="mobile-nav"
+          className="mobile-nav is-open"
+          role="dialog"
+          aria-modal="true"
+          aria-label={dict.ui.mobileMenu.label}
+          ref={mobileNavRef}
+        >
+          <div
+            className="mobile-nav__backdrop"
+            aria-hidden="true"
+            onClick={closeMobile}
+          />
+          <div
+            className="mobile-nav__panel"
+            onClick={(event) => {
+              if (event.target === event.currentTarget) closeMobile();
+            }}
+          >
+            <header className="mobile-nav__head">
+              <div className="mobile-nav__heading">
+                <span className="mobile-nav__eyebrow" aria-hidden="true">
+                  {dict.hero.brand}.
+                </span>
+                <span className="mobile-nav__title">
+                  {dict.ui.mobileMenu.label}
+                </span>
+              </div>
+              <button
+                type="button"
+                className="mobile-nav__close"
+                aria-label={dict.ui.mobileMenu.close}
+                onClick={closeMobile}
+              >
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.9"
+                  strokeLinecap="round"
+                  aria-hidden="true"
+                  focusable="false"
+                >
+                  <path d="M6 6l12 12M18 6 6 18" />
+                </svg>
+              </button>
+            </header>
+
+            <nav
+              className="mobile-nav__list"
+              aria-label={dict.ui.mainNavLabel}
+            >
+              {dict.nav.map((link, index) => (
+                <a
+                  key={link.id}
+                  href={`#${link.id}`}
+                  className={`mobile-nav__link${
+                    active === link.id ? ' is-active' : ''
+                  }`}
+                  aria-current={active === link.id ? 'location' : undefined}
+                  onClick={(event) => {
+                    closeMobile();
+                    if (link.id === 'hero') handleHomeClick(event);
+                  }}
+                >
+                  <span className="mobile-nav__num" aria-hidden="true">
+                    {String(index + 1).padStart(2, '0')}
+                  </span>
+                  <span className="mobile-nav__label">{link.label}</span>
+                  <span className="mobile-nav__arrow" aria-hidden="true">
+                    <svg
+                      width="16"
+                      height="16"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.8"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      focusable="false"
+                    >
+                      <path d="M7 17 17 7M9 7h8v8" />
+                    </svg>
+                  </span>
+                </a>
+              ))}
+            </nav>
+
+            <div className="mobile-nav__foot">
+              <div
+                className="mobile-nav__lang"
+                role="group"
+                aria-label={dict.ui.languageSwitch.ariaLabel}
+              >
+                {(['id', 'en'] as const).map((locale) => (
+                  <a
+                    key={locale}
+                    href={`${localePageHref(locale)}${pageSuffix}`}
+                    hrefLang={locale}
+                    lang={locale}
+                    className={`mobile-nav__lang-opt${
+                      activeLocale === locale ? ' is-active' : ''
+                    }`}
+                    aria-current={
+                      activeLocale === locale ? 'page' : undefined
+                    }
+                    aria-label={
+                      locale === 'id' ? 'Bahasa Indonesia' : 'English'
+                    }
+                    onClick={closeMobile}
+                  >
+                    {locale.toUpperCase()}
+                  </a>
+                ))}
+              </div>
+            </div>
           </div>
         </div>
       ), document.body) : null}

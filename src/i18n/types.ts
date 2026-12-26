@@ -190,6 +190,14 @@ export interface Dictionary {
       closeShort: string;
       accent: string;
     };
+    curtain: {
+      status: string;
+    };
+    mobileMenu: {
+      label: string;
+      open: string;
+      close: string;
+    };
   };
   nav: NavItem[];
   hero: {

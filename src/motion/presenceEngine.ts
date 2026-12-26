@@ -90,6 +90,7 @@ interface CursorState {
   id: string;
   name: string;
   color: string;
+  gradient: string;
   cur: HTMLDivElement;
   chip: HTMLSpanElement;
   status: HTMLSpanElement;
@@ -355,6 +356,7 @@ export function createPresenceEngine({
   let visibilityListener: (() => void) | null = null;
   let pointerListener: ((event: PointerEvent) => void) | null = null;
   let pointerLeaveListener: (() => void) | null = null;
+  let dialogObserver: MutationObserver | null = null;
 
   container.style.display = 'none';
 
@@ -376,6 +378,7 @@ export function createPresenceEngine({
   for (const person of crew) {
     const box = makeEl('div', 'pbox', container);
     box.style.setProperty('--c', person.color);
+    box.style.setProperty('--c-bg', person.gradient);
     for (const corner of ['tl', 'tr', 'bl', 'br']) {
       makeEl('i', `pbox__h pbox__h--${corner}`, box);
     }
@@ -383,6 +386,7 @@ export function createPresenceEngine({
 
     const cur = makeEl('div', 'pcur', container);
     cur.style.setProperty('--c', person.color);
+    cur.style.setProperty('--c-bg', person.gradient);
     const svg = document.createElementNS(SVG_NS, 'svg');
     svg.setAttribute('viewBox', '0 0 18 20');
     svg.setAttribute('width', '18');
@@ -400,6 +404,7 @@ export function createPresenceEngine({
       id: person.id,
       name: person.name,
       color: person.color,
+      gradient: person.gradient,
       cur,
       chip,
       status,
@@ -436,8 +441,16 @@ export function createPresenceEngine({
     cur.style.transform = `translate3d(${state.x.toFixed(1)}px, ${state.y.toFixed(1)}px, 0)`;
   }
 
-  /* ---- visitor "Kamu / You" badge (desktop pointer only) --------- */
-  const youCur = makeEl('div', 'pcur pcur--you', document.body);
+  /* ---- top-layer cursor layer + visitor "Kamu / You" badge -------- */
+  const pcurLayer = document.createElement('div');
+  pcurLayer.className = 'pcur-layer';
+  pcurLayer.setAttribute('popover', 'manual');
+  pcurLayer.setAttribute('aria-hidden', 'true');
+  pcurLayer.setAttribute('inert', '');
+  pcurLayer.style.display = 'none';
+  document.body.appendChild(pcurLayer);
+
+  const youCur = makeEl('div', 'pcur pcur--you', pcurLayer);
   const youSvg = document.createElementNS(SVG_NS, 'svg');
   youSvg.setAttribute('viewBox', '0 0 18 20');
   youSvg.setAttribute('width', '18');
@@ -449,6 +462,124 @@ export function createPresenceEngine({
   const youChip = makeEl('span', 'pcur__chip', youCur);
   youChip.textContent = messages.you;
   let lastYouLabel = messages.you;
+
+  type PopoverCapable = HTMLElement & {
+    showPopover?: () => void;
+    hidePopover?: () => void;
+  };
+
+  function canUsePopover(): boolean {
+    const candidate = pcurLayer as PopoverCapable;
+    return (
+      typeof candidate.showPopover === 'function' &&
+      typeof candidate.hidePopover === 'function'
+    );
+  }
+
+  function isCursorLayerOpen(): boolean {
+    try {
+      return pcurLayer.matches(':popover-open');
+    } catch {
+      return false;
+    }
+  }
+
+  function showCursorLayer(): void {
+    if (!pcurLayer.isConnected) return;
+    pcurLayer.style.display = '';
+    if (!canUsePopover()) return;
+    const previousFocus =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null;
+    const candidate = pcurLayer as PopoverCapable;
+    try {
+      if (isCursorLayerOpen()) candidate.hidePopover?.();
+      candidate.showPopover?.();
+    } catch {
+      try {
+        candidate.hidePopover?.();
+      } catch {
+        /* already hidden */
+      }
+      try {
+        candidate.showPopover?.();
+      } catch {
+        /* fall back to the fixed layer */
+      }
+    }
+    if (
+      previousFocus &&
+      previousFocus !== pcurLayer &&
+      document.activeElement !== previousFocus &&
+      previousFocus.isConnected
+    ) {
+      try {
+        previousFocus.focus({ preventScroll: true });
+      } catch {
+        /* focus restoration is best effort */
+      }
+    }
+  }
+
+  function hideCursorLayer(): void {
+    if (canUsePopover()) {
+      const candidate = pcurLayer as PopoverCapable;
+      try {
+        if (isCursorLayerOpen()) candidate.hidePopover?.();
+      } catch {
+        /* already hidden */
+      }
+    }
+    pcurLayer.style.display = 'none';
+  }
+
+  function promoteCursorAboveDialog(): void {
+    if (!enabled || destroyed || !pcurLayer.isConnected) return;
+    showCursorLayer();
+  }
+
+  function startDialogObserver(): void {
+    if (dialogObserver || typeof MutationObserver === 'undefined') return;
+    dialogObserver = new MutationObserver((records) => {
+      if (!enabled || destroyed) return;
+      let dialogOpened = false;
+      for (const record of records) {
+        if (record.type === 'attributes') {
+          const target = record.target;
+          if (target instanceof HTMLDialogElement && target.open) {
+            dialogOpened = true;
+            break;
+          }
+        } else if (record.type === 'childList') {
+          for (const node of record.addedNodes) {
+            if (!(node instanceof Element)) continue;
+            if (node instanceof HTMLDialogElement && node.open) {
+              dialogOpened = true;
+              break;
+            }
+            if (node.querySelector('dialog[open]')) {
+              dialogOpened = true;
+              break;
+            }
+          }
+          if (dialogOpened) break;
+        }
+      }
+      if (dialogOpened) promoteCursorAboveDialog();
+    });
+    dialogObserver.observe(document.body, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['open'],
+    });
+  }
+
+  function stopDialogObserver(): void {
+    dialogObserver?.disconnect();
+    dialogObserver = null;
+  }
 
   function freeTarget(fx: number, fy: number): CursorTarget {
     return { kind: 'free', fx, fy };
@@ -1004,6 +1135,7 @@ export function createPresenceEngine({
 
     const note = makeEl('div', 'pnote', container);
     note.style.setProperty('--c', cur.color);
+    note.style.setProperty('--c-bg', cur.gradient);
     const avatar = document.createElement('b');
     const body = document.createElement('span');
     body.className = 'pnote__t';
@@ -1407,9 +1539,10 @@ export function createPresenceEngine({
       pointerX = -9999;
       pointerY = -9999;
       youVisible = false;
-      youCur.classList.remove('is-visible', 'is-flip');
-    document.body.classList.remove('has-you-cursor');
+      youCur.classList.remove('is-visible', 'is-flip', 'is-flip-y');
+      document.body.classList.remove('has-you-cursor');
       youFlip = false;
+      youFlipY = false;
     };
     window.addEventListener('pointermove', pointerListener, { passive: true });
     window.addEventListener('blur', pointerLeaveListener);
@@ -1484,6 +1617,13 @@ export function createPresenceEngine({
     }
 
     nextClaim = time + rand(0.9, 1.4);
+    document.body.classList.remove('has-you-cursor');
+    youVisible = false;
+    youCur.classList.remove('is-visible', 'is-flip', 'is-flip-y');
+    youFlip = false;
+    youFlipY = false;
+    showCursorLayer();
+    startDialogObserver();
     attachListeners();
     syncLoop();
     if (playIntro && introChars.length && intro) {
@@ -1495,7 +1635,9 @@ export function createPresenceEngine({
     gen++;
     enabled = false;
     stopLoop();
+    stopDialogObserver();
     detachListeners();
+    hideCursorLayer();
     for (const cur of cursors) {
       cur.claimToken++;
       cancelDraw(cur, true);
@@ -1524,8 +1666,12 @@ export function createPresenceEngine({
     gen++;
     enabled = false;
     stopLoop();
+    stopDialogObserver();
     detachListeners();
+    hideCursorLayer();
     youCur.remove();
+    pcurLayer.remove();
+    document.body.classList.remove('has-you-cursor');
     for (const cur of cursors) {
       cur.claimToken++;
       cancelDraw(cur, true);

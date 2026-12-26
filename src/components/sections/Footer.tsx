@@ -1,9 +1,29 @@
+import type { MouseEvent } from 'react';
 import { dict, activeLocale } from '../../i18n';
 import { localePageHref } from '../../lib/paths';
 
-export function Footer() {
+interface FooterProps {
+  standalone: boolean;
+  hash: string;
+}
+
+export function Footer({ standalone, hash }: FooterProps) {
   const footer = dict.footer;
   const targetLocale = activeLocale === 'en' ? 'id' : 'en';
+  const backHref = standalone ? '#' : footer.backToTop.href;
+
+  const handleBackToTop = (event: MouseEvent<HTMLAnchorElement>): void => {
+    if (!standalone) return;
+    event.preventDefault();
+    const prefersReduced = window.matchMedia(
+      '(prefers-reduced-motion: reduce)'
+    ).matches;
+    window.scrollTo({
+      top: 0,
+      left: 0,
+      behavior: prefersReduced ? 'auto' : 'smooth',
+    });
+  };
 
   return (
     <footer className="site-footer">
@@ -15,8 +35,9 @@ export function Footer() {
 
         <a
           className="ftr-sticker"
-          href={footer.backToTop.href}
+          href={backHref}
           aria-label={footer.backToTop.label}
+          onClick={handleBackToTop}
         >
           <svg
             className="ftr-sticker__ring"
@@ -46,14 +67,18 @@ export function Footer() {
         <div className="site-footer__links">
           <a
             className="site-footer__lang"
-            href={localePageHref(targetLocale)}
+            href={`${localePageHref(targetLocale)}${hash}`}
             hrefLang={targetLocale}
             lang={targetLocale}
             aria-label={dict.ui.languageSwitch.ariaLabel}
           >
             {dict.ui.languageSwitch.label}
           </a>
-          <a className="site-footer__top" href={footer.backToTop.href}>
+          <a
+            className="site-footer__top"
+            href={backHref}
+            onClick={handleBackToTop}
+          >
             {footer.backToTop.label}{' '}
             <span aria-hidden="true">↑</span>
           </a>

@@ -31,7 +31,7 @@ export function PresenceToggle({
     >
       <span className="vh-crew__faces" aria-hidden="true">
         {visibleCrew.map((person) => (
-          <span key={person.id} style={{ background: person.color }}>
+          <span key={person.id} style={{ background: person.gradient }}>
             {person.name[0]}
           </span>
         ))}

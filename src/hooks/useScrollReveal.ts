@@ -55,7 +55,8 @@ function clear(el: HTMLElement): void {
  */
 export function useScrollReveal(
   rootRef: RefObject<HTMLElement | null>,
-  reduced: boolean
+  reduced: boolean,
+  scopeKey?: string
 ): void {
   useLayoutEffect(() => {
     const root = rootRef.current;
@@ -197,7 +198,6 @@ export function useScrollReveal(
       rafIds.clear();
       unsubscribeScroll();
       window.removeEventListener('resize', schedule);
-      window.removeEventListener('resize', schedule);
       window.removeEventListener('hashchange', schedule);
       document.removeEventListener('click', onAnchorClick);
       for (const animation of animations.values()) {
@@ -211,5 +211,5 @@ export function useScrollReveal(
       pending.clear();
       nodes.forEach(clear);
     };
-  }, [reduced, rootRef]);
+  }, [reduced, rootRef, scopeKey]);
 }
