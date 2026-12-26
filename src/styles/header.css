@@ -122,7 +122,7 @@
 
 .brand__mark i:last-child {
   right: 0;
-  border-color: var(--accent);
+  border-color: var(--accent-surface);
   background: var(--nav-pill-bg);
 }
 
@@ -144,7 +144,7 @@
 }
 
 .brand__dot {
-  color: var(--accent);
+  color: var(--accent-surface);
 }
 
 .brand__tag {
@@ -364,7 +364,7 @@
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: var(--accent);
+  background: var(--accent-surface);
   animation: vh-live 1.8s infinite;
 }
 
