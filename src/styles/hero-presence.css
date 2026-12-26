@@ -489,14 +489,14 @@
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--accent);
+  background: var(--accent-surface);
   animation: vh-live 1.8s infinite;
 }
 
 @keyframes vh-live {
   0%,
   100% {
-    box-shadow: 0 0 0 0 var(--accent);
+    box-shadow: 0 0 0 0 var(--accent-surface);
   }
   50% {
     box-shadow: 0 0 0 6px transparent;

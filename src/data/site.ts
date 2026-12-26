@@ -51,12 +51,12 @@ export const WORK_REELS: Partial<Record<WorkId, WorkReelSlot>> = {};
 
 /** Decorative card accent tokens (used for borders/dots/spotlight, never low-contrast light text). */
 export const WORK_TINTS: Record<WorkId, string> = {
-  simrs: 'var(--accent)',
+  simrs: 'var(--accent-surface)',
   support: 'var(--sky)',
   blogger: 'var(--amber)',
   shopee: 'var(--mint)',
   property: 'var(--coral)',
-  catalog: 'var(--accent)',
+  catalog: 'var(--accent-surface)',
 };
 
 export const MARQUEE_WORDS = [
