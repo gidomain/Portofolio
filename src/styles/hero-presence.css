@@ -1384,6 +1384,7 @@ body > .pcur--you .pcur__chip {
 .vh-portrait__inner .vh-px__sky {
   object-fit: cover;
   object-position: 50% 46%;
+  filter: contrast(1.06) brightness(0.95);
 }
 
 .vh-portrait__inner .vh-px__clouds {
@@ -1391,18 +1392,23 @@ body > .pcur--you .pcur__chip {
   object-fit: cover;
   object-position: 50% 54%;
   opacity: 0;
-  filter: drop-shadow(0 20px 30px rgba(15, 35, 78, 0.24));
+  filter:
+    contrast(1.18)
+    brightness(1.06)
+    saturate(1.06)
+    drop-shadow(0 -2px 10px rgba(175, 215, 255, 0.24))
+    drop-shadow(0 18px 28px rgba(8, 18, 44, 0.42));
   -webkit-mask-image: radial-gradient(
-    44% 43% at 50% 48%,
-    #000 36%,
-    rgba(0, 0, 0, 0.48) 66%,
-    transparent 94%
+    49% 47% at 50% 50%,
+    #000 54%,
+    rgba(0, 0, 0, 0.72) 78%,
+    transparent 98%
   );
   mask-image: radial-gradient(
-    44% 43% at 50% 48%,
-    #000 36%,
-    rgba(0, 0, 0, 0.48) 66%,
-    transparent 94%
+    49% 47% at 50% 50%,
+    #000 54%,
+    rgba(0, 0, 0, 0.72) 78%,
+    transparent 98%
   );
 }
 
@@ -1440,18 +1446,23 @@ body > .pcur--you .pcur__chip {
   object-fit: cover;
   object-position: 50% 100%;
   opacity: 0;
-  filter: drop-shadow(0 26px 28px rgba(0, 0, 0, 0.46));
+  filter:
+    contrast(1.24)
+    brightness(1.14)
+    saturate(0.96)
+    drop-shadow(0 -1px 2px rgba(210, 228, 255, 0.28))
+    drop-shadow(0 20px 26px rgba(0, 0, 0, 0.56));
   -webkit-mask-image: radial-gradient(
-    50% 48% at 50% 54%,
-    #000 58%,
-    rgba(0, 0, 0, 0.55) 82%,
-    transparent 99%
+    52% 50% at 50% 56%,
+    #000 72%,
+    rgba(0, 0, 0, 0.78) 88%,
+    transparent 100%
   );
   mask-image: radial-gradient(
-    50% 48% at 50% 54%,
-    #000 58%,
-    rgba(0, 0, 0, 0.55) 82%,
-    transparent 99%
+    52% 50% at 50% 56%,
+    #000 72%,
+    rgba(0, 0, 0, 0.78) 88%,
+    transparent 100%
   );
 }
 
