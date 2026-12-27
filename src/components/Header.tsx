@@ -856,9 +856,42 @@ export function Header({ presence, page }: HeaderProps) {
                   setOpen(next);
                 }}
               >
-                <span className="nav-orb-trigger__bars" aria-hidden="true">
-                  <i />
-                  <i />
+                <span className="nav-orb-trigger__glyph" aria-hidden="true">
+                  <svg
+                    className="nav-orb-trigger__orbit"
+                    width="22"
+                    height="22"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                  >
+                    <ellipse
+                      className="nav-orb-trigger__ring"
+                      cx="12"
+                      cy="12"
+                      rx="9.5"
+                      ry="4.2"
+                      transform="rotate(-28 12 12)"
+                      stroke="currentColor"
+                      strokeWidth="1.6"
+                    />
+                    <circle
+                      className="nav-orb-trigger__core"
+                      cx="12"
+                      cy="12"
+                      r="4.2"
+                    />
+                    <circle
+                      className="nav-orb-trigger__moon"
+                      cx="18.8"
+                      cy="8.4"
+                      r="1.7"
+                      fill="currentColor"
+                    />
+                  </svg>
+                  <span className="nav-orb-trigger__close">
+                    <i />
+                    <i />
+                  </span>
                 </span>
               </button>
             </div>

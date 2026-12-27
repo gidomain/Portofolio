@@ -1664,3 +1664,13 @@
   color: var(--on-accent);
 }
 /* === END EXCLUSIVE 11-COLOR LIVE CREW & BRIGHT ACCENT === */
+
+/* === MOBILE HERO PORTRAIT CENTERING POLISH === */
+@media (max-width: 900px) {
+  .vh-portrait {
+    left: auto;
+    margin: 10px auto 0;
+    transform: none;
+  }
+}
+/* === END MOBILE HERO PORTRAIT CENTERING POLISH === */

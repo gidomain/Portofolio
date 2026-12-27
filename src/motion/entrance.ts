@@ -31,6 +31,7 @@ export function playEntrance(
   );
 
   const animations: Animation[] = [];
+  const cleanups: Array<() => void> = [];
 
   const anim = (
     el: Element | null | undefined,
@@ -62,14 +63,30 @@ export function playEntrance(
     });
   }
 
-  anim(
-    portrait,
-    [
-      { opacity: 0, transform: 'translate3d(-50%, 22%, 0)' },
-      { opacity: 1, transform: 'translate3d(-50%, 0, 0)' },
-    ],
-    { duration: 1350, delay: 160, easing: EXPO }
-  );
+  if (portrait) {
+    const mobilePortraitQuery = window.matchMedia('(max-width: 900px)');
+    const portraitX = mobilePortraitQuery.matches ? '0px' : '-50%';
+    const portraitAnim = portrait.animate(
+      [
+        { opacity: 0, transform: 'translate3d(' + portraitX + ', 22%, 0)' },
+        { opacity: 1, transform: 'translate3d(' + portraitX + ', 0, 0)' },
+      ],
+      { fill: 'both', duration: 1350, delay: 160, easing: EXPO }
+    );
+    animations.push(portraitAnim);
+    const releasePortraitFill = (): void => {
+      try {
+        portraitAnim.cancel();
+      } catch {
+        /* animation already detached */
+      }
+    };
+    void portraitAnim.finished.then(releasePortraitFill, () => {});
+    mobilePortraitQuery.addEventListener('change', releasePortraitFill);
+    cleanups.push(() =>
+      mobilePortraitQuery.removeEventListener('change', releasePortraitFill)
+    );
+  }
 
   titleLines.forEach((line, i) => {
     anim(
@@ -97,6 +114,8 @@ export function playEntrance(
   });
 
   return () => {
+    for (const cleanup of cleanups) cleanup();
+    cleanups.length = 0;
     for (const animation of animations) {
       try {
         animation.cancel();
