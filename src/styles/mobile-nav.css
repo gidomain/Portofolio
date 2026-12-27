@@ -218,6 +218,10 @@
   color: var(--text-dim);
 }
 
+.mobile-nav__link.is-active .mobile-nav__num {
+  color: var(--accent-2);
+}
+
 .mobile-nav__label {
   flex: 1;
   min-width: 0;

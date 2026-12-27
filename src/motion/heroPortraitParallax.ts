@@ -1,4 +1,8 @@
 import { subscribeScroll } from '../lib/scroll';
+import {
+  isThemeTransitionActive,
+  subscribeThemeTransition,
+} from './themeReveal';
 import type { DestroyFn } from './types';
 
 interface HeroPortraitParallaxOptions {
@@ -335,7 +339,10 @@ export function createHeroPortraitParallax(
 
   function tick(now: number): void {
     rafId = 0;
-    if (destroyed || !pageVisible) return;
+    if (destroyed || !pageVisible || isThemeTransitionActive()) {
+      lastTime = 0;
+      return;
+    }
 
     const dt = lastTime
       ? clamp((now - lastTime) / 1000, 0.001, 0.05)
@@ -408,7 +415,13 @@ export function createHeroPortraitParallax(
   }
 
   function schedule(): void {
-    if (!rafId && !destroyed && pageVisible && pointerQuery.matches) {
+    if (
+      !rafId &&
+      !destroyed &&
+      pageVisible &&
+      pointerQuery.matches &&
+      !isThemeTransitionActive()
+    ) {
       lastTime = 0;
       rafId = requestAnimationFrame(tick);
     }
@@ -526,6 +539,17 @@ export function createHeroPortraitParallax(
   }
 
   const unsubscribeScroll = subscribeScroll(measure);
+  const unsubscribeTheme = subscribeThemeTransition((active) => {
+    if (active) {
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+      lastTime = 0;
+    } else if (targetProximity > 0 || env > 0.002 || seq > 0.002) {
+      schedule();
+    }
+  });
   window.addEventListener('resize', measure, { passive: true });
   document.addEventListener('visibilitychange', onVisibilityChange);
   pointerQuery.addEventListener('change', onPointerQueryChange);
@@ -540,6 +564,7 @@ export function createHeroPortraitParallax(
     destroyed = true;
     if (rafId) cancelAnimationFrame(rafId);
     rafId = 0;
+    unsubscribeTheme();
     unsubscribeScroll();
     window.removeEventListener('resize', measure);
     document.removeEventListener('visibilitychange', onVisibilityChange);

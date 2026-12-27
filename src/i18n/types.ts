@@ -1,5 +1,18 @@
 export type Locale = 'id' | 'en';
 
+export type AccentId =
+  | 'lime'
+  | 'signal'
+  | 'stuttgart'
+  | 'northvale'
+  | 'ember'
+  | 'tactical'
+  | 'champion'
+  | 'oxblood'
+  | 'aegean'
+  | 'deepspace'
+  | 'titanium';
+
 export type SectionId =
   | 'hero'
   | 'about'
@@ -189,6 +202,7 @@ export interface Dictionary {
       crewOff: string;
       closeShort: string;
       accent: string;
+      accents: Record<AccentId, string>;
     };
     curtain: {
       status: string;

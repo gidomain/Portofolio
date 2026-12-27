@@ -1,4 +1,8 @@
 import { subscribeScroll } from '../lib/scroll';
+import {
+  isThemeTransitionActive,
+  subscribeThemeTransition,
+} from './themeReveal';
 import type {
   CachedRect,
   PresenceController,
@@ -89,8 +93,7 @@ interface ActiveNote {
 interface CursorState {
   id: string;
   name: string;
-  color: string;
-  gradient: string;
+  slot: number;
   cur: HTMLDivElement;
   chip: HTMLSpanElement;
   status: HTMLSpanElement;
@@ -353,6 +356,7 @@ export function createPresenceEngine({
   let youCw = 48;
   const youChipWidths = new Map<string, number>();
   let unsubscribeScroll: (() => void) | null = null;
+  let unsubscribeThemeTransition: (() => void) | null = null;
   let visibilityListener: (() => void) | null = null;
   let pointerListener: ((event: PointerEvent) => void) | null = null;
   let pointerLeaveListener: (() => void) | null = null;
@@ -375,18 +379,16 @@ export function createPresenceEngine({
   }
   syncCanvasSize();
 
-  for (const person of crew) {
+  crew.forEach((person, slot) => {
     const box = makeEl('div', 'pbox', container);
-    box.style.setProperty('--c', person.color);
-    box.style.setProperty('--c-bg', person.gradient);
+    box.dataset.crewSlot = String(slot);
     for (const corner of ['tl', 'tr', 'bl', 'br']) {
       makeEl('i', `pbox__h pbox__h--${corner}`, box);
     }
     const dims = makeEl('span', 'pbox__dims', box);
 
     const cur = makeEl('div', 'pcur', container);
-    cur.style.setProperty('--c', person.color);
-    cur.style.setProperty('--c-bg', person.gradient);
+    cur.dataset.crewSlot = String(slot);
     const svg = document.createElementNS(SVG_NS, 'svg');
     svg.setAttribute('viewBox', '0 0 18 20');
     svg.setAttribute('width', '18');
@@ -403,8 +405,7 @@ export function createPresenceEngine({
     const state: CursorState = {
       id: person.id,
       name: person.name,
-      color: person.color,
-      gradient: person.gradient,
+      slot,
       cur,
       chip,
       status,
@@ -439,7 +440,7 @@ export function createPresenceEngine({
     state.rest = 0.5 + cursors.length * 0.22;
     state.wander = rand(2, 5);
     cur.style.transform = `translate3d(${state.x.toFixed(1)}px, ${state.y.toFixed(1)}px, 0)`;
-  }
+  });
 
   /* ---- top-layer cursor layer + visitor "Kamu / You" badge -------- */
   const pcurLayer = document.createElement('div');
@@ -858,7 +859,13 @@ export function createPresenceEngine({
   }
 
   function canAnimate(): boolean {
-    return enabled && !destroyed && pageVisible && !prefersReducedMotion();
+    return (
+      enabled &&
+      !destroyed &&
+      pageVisible &&
+      !prefersReducedMotion() &&
+      !isThemeTransitionActive()
+    );
   }
 
   function startLoop(): void {
@@ -1063,7 +1070,7 @@ export function createPresenceEngine({
 
     const group = document.createElementNS(SVG_NS, 'g');
     group.setAttribute('class', 'pstroke-group');
-    group.style.setProperty('--c', cur.color);
+    group.dataset.crewSlot = String(cur.slot);
 
     const path = document.createElementNS(SVG_NS, 'path');
     path.setAttribute('class', isCheck ? 'pstroke pstroke--check' : 'pstroke');
@@ -1134,8 +1141,7 @@ export function createPresenceEngine({
     }
 
     const note = makeEl('div', 'pnote', container);
-    note.style.setProperty('--c', cur.color);
-    note.style.setProperty('--c-bg', cur.gradient);
+    note.dataset.crewSlot = String(cur.slot);
     const avatar = document.createElement('b');
     const body = document.createElement('span');
     body.className = 'pnote__t';
@@ -1484,6 +1490,12 @@ export function createPresenceEngine({
     if (!unsubscribeScroll) {
       unsubscribeScroll = subscribeScroll(refreshScrollLayout);
     }
+    if (!unsubscribeThemeTransition) {
+      unsubscribeThemeTransition = subscribeThemeTransition(() => {
+        lastT = performance.now();
+        syncLoop();
+      });
+    }
     window.addEventListener('resize', refreshResizeLayout);
     document.addEventListener('visibilitychange', onVisibilityChange);
     visibilityListener = onVisibilityChange;
@@ -1552,6 +1564,10 @@ export function createPresenceEngine({
     if (unsubscribeScroll) {
       unsubscribeScroll();
       unsubscribeScroll = null;
+    }
+    if (unsubscribeThemeTransition) {
+      unsubscribeThemeTransition();
+      unsubscribeThemeTransition = null;
     }
     window.removeEventListener('resize', refreshResizeLayout);
     if (visibilityListener) {

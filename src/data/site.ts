@@ -49,14 +49,14 @@ export interface WorkReelSlot {
 /** Optional 16:10 video reel slots (ready for sanitized Gi-Healthcare .mp4 + .webp in Phase 4). */
 export const WORK_REELS: Partial<Record<WorkId, WorkReelSlot>> = {};
 
-/** Decorative card accent tokens (used for borders/dots/spotlight, never low-contrast light text). */
+/** Decorative card accent tokens synchronized with active 11-combo primary & secondary accents. */
 export const WORK_TINTS: Record<WorkId, string> = {
-  simrs: 'var(--accent-surface)',
-  support: 'var(--sky)',
-  blogger: 'var(--amber)',
-  shopee: 'var(--mint)',
-  property: 'var(--coral)',
-  catalog: 'var(--accent-surface)',
+  simrs: 'var(--accent)',
+  support: 'var(--accent-2)',
+  blogger: 'color-mix(in srgb, var(--accent) 56%, var(--accent-2))',
+  shopee: 'var(--accent-2)',
+  property: 'var(--accent)',
+  catalog: 'color-mix(in srgb, var(--accent-2) 58%, var(--accent))',
 };
 
 export const MARQUEE_WORDS = [

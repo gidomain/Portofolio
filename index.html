@@ -3,15 +3,18 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#0c0d0b" />
+    <meta name="theme-color" content="#121312" />
     <title>Anugrah Muhammad Ramadhan</title>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <script>
       (function () {
-        var key = 'anugrah:theme';
-        var stored = null;
+        var themeKey = 'anugrah:theme';
+        var accentKey = 'anugrah:accent';
+        var storedTheme = null;
+        var storedAccent = null;
         try {
-          stored = window.localStorage.getItem(key);
+          storedTheme = window.localStorage.getItem(themeKey);
+          storedAccent = window.localStorage.getItem(accentKey);
         } catch (error) {}
         var prefersLight = false;
         try {
@@ -20,17 +23,68 @@
           ).matches;
         } catch (error) {}
         var theme =
-          stored === 'light' || stored === 'dark'
-            ? stored
+          storedTheme === 'light' || storedTheme === 'dark'
+            ? storedTheme
             : prefersLight
               ? 'light'
               : 'dark';
+        var legacy = {
+          cyan: 'aegean',
+          cobalt: 'signal',
+          emerald: 'titanium',
+          amber: 'ember',
+          crimson: 'champion',
+          gold: 'northvale',
+          coral: 'tactical',
+          indigo: 'deepspace',
+          violet: 'oxblood',
+          rose: 'stuttgart'
+        };
+        var bg = {
+          dark: {
+            lime: '#121312',
+            signal: '#101012',
+            stuttgart: '#040404',
+            northvale: '#111726',
+            ember: '#081526',
+            tactical: '#121726',
+            champion: '#0c0f24',
+            oxblood: '#021824',
+            aegean: '#071629',
+            deepspace: '#011526',
+            titanium: '#0c1014'
+          },
+          light: {
+            lime: '#f5f7f2',
+            signal: '#f5f4ef',
+            stuttgart: '#f5f2ea',
+            northvale: '#f4f1ea',
+            ember: '#f7eedd',
+            tactical: '#f1f3f6',
+            champion: '#f7f8fb',
+            oxblood: '#f0edde',
+            aegean: '#efe8de',
+            deepspace: '#e8eef3',
+            titanium: '#f3f6f8'
+          }
+        };
+        var mapped =
+          storedAccent && legacy[storedAccent]
+            ? legacy[storedAccent]
+            : storedAccent;
+        var accent = mapped && bg.dark[mapped] ? mapped : 'lime';
+        if (storedAccent && accent !== storedAccent) {
+          try {
+            window.localStorage.setItem(accentKey, accent);
+          } catch (error) {}
+        }
         var root = document.documentElement;
         root.dataset.theme = theme;
         root.style.colorScheme = theme;
+        root.dataset.accent = accent;
         var meta = document.querySelector('meta[name="theme-color"]');
         if (meta) {
-          meta.setAttribute('content', theme === 'light' ? '#f4f1e6' : '#0c0d0b');
+          meta.setAttribute('content', bg[theme][accent] || '#121312');
         }
       })();
     </script>

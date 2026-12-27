@@ -129,9 +129,12 @@ export function ContactSection() {
                       id={`faq-panel-${index}`}
                       className="faq-panel"
                       role="region"
-                      hidden={!isOpen}
+                      aria-hidden={!isOpen}
+                      inert={!isOpen ? true : undefined}
                     >
-                      <p>{item.a}</p>
+                      <div className="faq-panel__inner">
+                        <p>{item.a}</p>
+                      </div>
                     </div>
                   </div>
                 );
