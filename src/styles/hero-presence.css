@@ -1562,7 +1562,7 @@
   will-change: transform, opacity;
 }
 
-@media (hover: none), (pointer: coarse), (prefers-reduced-motion: reduce) {
+@media (prefers-reduced-motion: reduce) {
   .vh-portrait__inner .vh-px__backdrop,
   .vh-portrait__inner .vh-px__clouds,
   .vh-portrait__inner .vh-px__orbs,
@@ -1664,3 +1664,25 @@
   color: var(--on-accent);
 }
 /* === END EXCLUSIVE 11-COLOR LIVE CREW & BRIGHT ACCENT === */
+
+/* === MOBILE HERO PORTRAIT CENTERING POLISH === */
+@media (max-width: 900px) {
+  .vh-portrait {
+    left: auto;
+    margin: 10px auto 0;
+    transform: none;
+  }
+}
+/* === END MOBILE HERO PORTRAIT CENTERING POLISH === */
+
+/* === MOBILE TAP 3D GOJO SUPPORT === */
+@media (max-width: 900px) {
+  .vh-hero {
+    overflow-x: clip;
+  }
+
+  .vh-portrait {
+    perspective: 900px;
+  }
+}
+/* === END MOBILE TAP 3D GOJO SUPPORT === */

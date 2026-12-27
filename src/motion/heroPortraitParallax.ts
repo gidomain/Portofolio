@@ -17,6 +17,8 @@ const FULL_TURNS_RAD = Math.PI * 6; // exactly 3 full rotations (1080 deg)
 const REWIND_HOLD_MS = 260;
 /** Smooth ramp duration (ms) for scrollAllow 1 -> 0 after the hold expires. */
 const REWIND_RAMP_MS = 420;
+const TAP_MAX_MOVE_PX = 12;
+const TAP_MAX_DURATION_MS = 450;
 
 const clamp = (v: number, min: number, max: number): number =>
   Math.min(max, Math.max(min, v));
@@ -82,6 +84,12 @@ export function createHeroPortraitParallax(
   let py = 0;
   let lastParallaxAttr = '';
   let lastPhaseAttr = '';
+  let touchActive = false;
+  let touchTime = 0;
+  let tapPointerId = -1;
+  let tapStartX = 0;
+  let tapStartY = 0;
+  let tapStartAt = 0;
 
   function setRootState(parallaxVal: string, phaseVal: string): void {
     if (lastParallaxAttr !== parallaxVal) {
@@ -298,6 +306,7 @@ export function createHeroPortraitParallax(
     env = 0;
     seq = 0;
     pulseTime = 0;
+    touchTime = 0;
     px = 0;
     py = 0;
     if (backdrop) backdrop.style.opacity = '0';
@@ -350,6 +359,20 @@ export function createHeroPortraitParallax(
     lastTime = now;
 
     updateScrollFactor(now);
+
+    if (touchActive) {
+      if (scrollAllow < 0.15) {
+        touchActive = false;
+        targetProximity = 0;
+        targetSeq = 0;
+        targetX = 0;
+        targetY = 0;
+      } else {
+        touchTime += dt;
+        targetX = Math.sin(touchTime * 1.15) * 0.42;
+        targetY = Math.cos(touchTime * 0.85) * 0.28;
+      }
+    }
 
     const effectiveEnv = targetProximity * scrollAllow;
     const effectiveSeq = targetSeq * scrollAllow;
@@ -419,7 +442,6 @@ export function createHeroPortraitParallax(
       !rafId &&
       !destroyed &&
       pageVisible &&
-      pointerQuery.matches &&
       !isThemeTransitionActive()
     ) {
       lastTime = 0;
@@ -434,6 +456,7 @@ export function createHeroPortraitParallax(
 
   function onPointerMove(event: PointerEvent): void {
     if (
+      touchActive ||
       !pointerQuery.matches ||
       (event.pointerType !== 'mouse' && event.pointerType !== 'pen')
     ) {
@@ -503,7 +526,72 @@ export function createHeroPortraitParallax(
     }
   }
 
-  function onPointerLeave(): void {
+  function isPointOnPortrait(clientX: number, clientY: number): boolean {
+    const r = portraitEl.getBoundingClientRect();
+    if (!r.width || !r.height) return false;
+    const padX = 18;
+    const padY = 14;
+    return (
+      clientX >= r.left - padX &&
+      clientX <= r.right + padX &&
+      clientY >= r.top - padY &&
+      clientY <= r.bottom + padY
+    );
+  }
+
+  function isInteractiveTarget(target: EventTarget | null): boolean {
+    const targetEl = target instanceof Element ? target : null;
+    return Boolean(targetEl && targetEl.closest('.vh-btns, .vh-socials, a, button'));
+  }
+
+  function onPointerDown(event: PointerEvent): void {
+    if (event.pointerType !== 'touch' && pointerQuery.matches) return;
+    if (isInteractiveTarget(event.target)) {
+      tapPointerId = -1;
+      return;
+    }
+    if (!isPointOnPortrait(event.clientX, event.clientY)) {
+      tapPointerId = -1;
+      return;
+    }
+    tapPointerId = event.pointerId;
+    tapStartX = event.clientX;
+    tapStartY = event.clientY;
+    tapStartAt = performance.now();
+  }
+
+  function onPointerUp(event: PointerEvent): void {
+    if (event.pointerId !== tapPointerId) return;
+    tapPointerId = -1;
+    if (isInteractiveTarget(event.target)) return;
+    const moved = Math.hypot(event.clientX - tapStartX, event.clientY - tapStartY);
+    const elapsed = performance.now() - tapStartAt;
+    if (moved > TAP_MAX_MOVE_PX || elapsed > TAP_MAX_DURATION_MS) return;
+    portraitRect = portraitEl.getBoundingClientRect();
+    updateScrollFactor(performance.now());
+    if (touchActive) {
+      touchActive = false;
+      targetProximity = 0;
+      targetSeq = 0;
+      targetX = 0;
+      targetY = 0;
+    } else {
+      touchActive = true;
+      touchTime = 0;
+      targetProximity = 1;
+      targetSeq = 1;
+      targetX = 0;
+      targetY = 0;
+    }
+    schedule();
+  }
+
+  function onPointerCancel(): void {
+    tapPointerId = -1;
+  }
+
+  function onPointerLeave(event: PointerEvent): void {
+    if (touchActive || event.pointerType === 'touch') return;
     if (targetProximity !== 0 || targetSeq !== 0 || env > 0 || seq > 0) {
       targetProximity = 0;
       targetSeq = 0;
@@ -525,7 +613,7 @@ export function createHeroPortraitParallax(
   }
 
   function onPointerQueryChange(): void {
-    if (!pointerQuery.matches) {
+    if (!pointerQuery.matches && !touchActive) {
       if (rafId) {
         cancelAnimationFrame(rafId);
         rafId = 0;
@@ -556,6 +644,9 @@ export function createHeroPortraitParallax(
   stageEl.addEventListener('pointerenter', onPointerEnter, { passive: true });
   stageEl.addEventListener('pointermove', onPointerMove, { passive: true });
   stageEl.addEventListener('pointerleave', onPointerLeave, { passive: true });
+  stageEl.addEventListener('pointerdown', onPointerDown, { passive: true });
+  stageEl.addEventListener('pointerup', onPointerUp, { passive: true });
+  stageEl.addEventListener('pointercancel', onPointerCancel, { passive: true });
 
   resetToIdle();
   measure();
@@ -572,6 +663,11 @@ export function createHeroPortraitParallax(
     stageEl.removeEventListener('pointerenter', onPointerEnter);
     stageEl.removeEventListener('pointermove', onPointerMove);
     stageEl.removeEventListener('pointerleave', onPointerLeave);
+    stageEl.removeEventListener('pointerdown', onPointerDown);
+    stageEl.removeEventListener('pointerup', onPointerUp);
+    stageEl.removeEventListener('pointercancel', onPointerCancel);
+    touchActive = false;
+    tapPointerId = -1;
     resetToIdle();
   };
 }
