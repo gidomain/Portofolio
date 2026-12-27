@@ -9,7 +9,7 @@ import {
 import { createPortal } from 'react-dom';
 import type { PresenceState } from '../hooks/usePresence';
 import { activeLocale, dict } from '../i18n';
-import type { SectionId } from '../i18n/types';
+import type { AccentId, SectionId } from '../i18n/types';
 import { asset, localePageHref } from '../lib/paths';
 import { subscribeScroll } from '../lib/scroll';
 import { useTheme } from '../theme';
@@ -28,21 +28,63 @@ const CELESTIAL_IMAGES = {
   spire: asset('images/orbit/spire-3d.webp'),
 } as const;
 
-const ACCENTS = [
-  { id: 'lime', label: 'Lime', image: asset('images/orbit/planet-lime.webp') },
-  { id: 'cyan', label: 'Cyan', image: asset('images/orbit/planet-cyan.webp') },
-  { id: 'amber', label: 'Amber', image: asset('images/orbit/planet-amber.webp') },
-  { id: 'violet', label: 'Violet', image: asset('images/orbit/planet-violet.webp') },
-  { id: 'emerald', label: 'Emerald', image: asset('images/orbit/planet-emerald.webp') },
-  { id: 'cobalt', label: 'Cobalt', image: asset('images/orbit/planet-cobalt.webp') },
-  { id: 'crimson', label: 'Crimson', image: asset('images/orbit/planet-crimson.webp') },
-  { id: 'rose', label: 'Rose', image: asset('images/orbit/planet-rose.webp') },
-  { id: 'gold', label: 'Gold', image: asset('images/orbit/planet-gold.webp') },
-  { id: 'indigo', label: 'Indigo', image: asset('images/orbit/planet-indigo.webp') },
-  { id: 'coral', label: 'Coral', image: asset('images/orbit/planet-coral.webp') },
-] as const;
+const ACCENTS: ReadonlyArray<{ id: AccentId; image: string }> = [
+  { id: 'lime', image: asset('images/orbit/planet-lime.webp') },
+  { id: 'signal', image: asset('images/orbit/planet-signal.webp') },
+  { id: 'stuttgart', image: asset('images/orbit/planet-stuttgart.webp') },
+  { id: 'northvale', image: asset('images/orbit/planet-northvale.webp') },
+  { id: 'ember', image: asset('images/orbit/planet-ember.webp') },
+  { id: 'tactical', image: asset('images/orbit/planet-tactical.webp') },
+  { id: 'champion', image: asset('images/orbit/planet-champion.webp') },
+  { id: 'oxblood', image: asset('images/orbit/planet-oxblood.webp') },
+  { id: 'aegean', image: asset('images/orbit/planet-aegean.webp') },
+  { id: 'deepspace', image: asset('images/orbit/planet-deepspace.webp') },
+  { id: 'titanium', image: asset('images/orbit/planet-titanium.webp') },
+];
 
-type AccentTone = (typeof ACCENTS)[number]['id'];
+const LEGACY_ACCENT_MAP: Record<string, AccentId> = {
+  cyan: 'aegean',
+  cobalt: 'signal',
+  emerald: 'titanium',
+  amber: 'ember',
+  crimson: 'champion',
+  gold: 'northvale',
+  coral: 'tactical',
+  indigo: 'deepspace',
+  violet: 'oxblood',
+  rose: 'stuttgart',
+};
+
+const THEME_BG_INK: Record<'dark' | 'light', Record<AccentId, string>> = {
+  dark: {
+    lime: '#121312',
+    signal: '#101012',
+    stuttgart: '#040404',
+    northvale: '#111726',
+    ember: '#081526',
+    tactical: '#121726',
+    champion: '#0c0f24',
+    oxblood: '#021824',
+    aegean: '#071629',
+    deepspace: '#011526',
+    titanium: '#0c1014',
+  },
+  light: {
+    lime: '#f5f7f2',
+    signal: '#f5f4ef',
+    stuttgart: '#f5f2ea',
+    northvale: '#f4f1ea',
+    ember: '#f7eedd',
+    tactical: '#f1f3f6',
+    champion: '#f7f8fb',
+    oxblood: '#f0edde',
+    aegean: '#efe8de',
+    deepspace: '#e8eef3',
+    titanium: '#f3f6f8',
+  },
+};
+
+type AccentTone = AccentId;
 
 interface HeaderProps {
   presence: PresenceState;
@@ -53,8 +95,12 @@ function matches(query: string): boolean {
   return typeof window !== 'undefined' && window.matchMedia(query).matches;
 }
 
-function isAccentTone(value: string | null): value is AccentTone {
-  return value !== null && ACCENTS.some((item) => item.id === value);
+function resolveAccentTone(value: string | null): AccentTone {
+  if (!value) return 'lime';
+  const mapped = LEGACY_ACCENT_MAP[value] ?? value;
+  return ACCENTS.some((item) => item.id === mapped)
+    ? (mapped as AccentTone)
+    : 'lime';
 }
 
 function formatBogorClock(): string {
@@ -245,9 +291,12 @@ export function Header({ presence, page }: HeaderProps) {
     typeof window !== 'undefined' ? window.location.hash : ''
   );
   const [accent, setAccent] = useState<AccentTone>(() => {
+    if (typeof document !== 'undefined') {
+      const fromDom = document.documentElement.dataset.accent;
+      if (fromDom) return resolveAccentTone(fromDom);
+    }
     try {
-      const saved = localStorage.getItem(ACCENT_STORAGE_KEY);
-      if (isAccentTone(saved)) return saved;
+      return resolveAccentTone(localStorage.getItem(ACCENT_STORAGE_KEY));
     } catch {
       /* storage unavailable */
     }
@@ -452,15 +501,19 @@ export function Header({ presence, page }: HeaderProps) {
     el?.style.setProperty('--tilt-y', '0deg');
   }, [open]);
 
-  /* ---------- accent preset persistence ---------- */
+  /* ---------- accent preset persistence + dynamic theme-color sync ---------- */
   useEffect(() => {
     document.documentElement.dataset.accent = accent;
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) {
+      meta.setAttribute('content', THEME_BG_INK[theme][accent]);
+    }
     try {
       localStorage.setItem(ACCENT_STORAGE_KEY, accent);
     } catch {
       /* storage unavailable */
     }
-  }, [accent]);
+  }, [accent, theme]);
 
   const close = useCallback((): void => {
     setOpen(false);
@@ -489,18 +542,33 @@ export function Header({ presence, page }: HeaderProps) {
     if (matches('(prefers-reduced-motion: reduce)')) return;
 
     let raf = 0;
+    let lastT = 0;
     let nx = 0;
     let ny = 0;
     let cx = 0;
     let cy = 0;
 
-    const tick = (): void => {
+    const tick = (now: number): void => {
       raf = 0;
-      cx += (nx - cx) * 0.16;
-      cy += (ny - cy) * 0.16;
+      const dt = lastT
+        ? Math.min(Math.max((now - lastT) / 1000, 0.001), 0.05)
+        : 1 / 60;
+      lastT = now;
+      const alpha = 1 - Math.exp(-10.5 * dt);
+      cx += (nx - cx) * alpha;
+      cy += (ny - cy) * alpha;
       root.style.setProperty('--orb-px', cx.toFixed(3));
       root.style.setProperty('--orb-py', cy.toFixed(3));
       if (Math.abs(nx - cx) > 0.002 || Math.abs(ny - cy) > 0.002) {
+        raf = requestAnimationFrame(tick);
+      } else {
+        lastT = 0;
+      }
+    };
+
+    const schedule = (): void => {
+      if (!raf) {
+        lastT = 0;
         raf = requestAnimationFrame(tick);
       }
     };
@@ -510,13 +578,13 @@ export function Header({ presence, page }: HeaderProps) {
       const h = Math.max(window.innerHeight, 1);
       nx = Math.max(-1, Math.min(1, (event.clientX / w - 0.5) * 2));
       ny = Math.max(-1, Math.min(1, (event.clientY / h - 0.5) * 2));
-      if (!raf) raf = requestAnimationFrame(tick);
+      schedule();
     };
 
     const onLeave = (): void => {
       nx = 0;
       ny = 0;
-      if (!raf) raf = requestAnimationFrame(tick);
+      schedule();
     };
 
     window.addEventListener('pointermove', onMove, { passive: true });
@@ -924,28 +992,31 @@ export function Header({ presence, page }: HeaderProps) {
               <span className="orbit-node__label">{dict.ui.orb.closeShort}</span>
             </button>
 
-            {ACCENTS.map((tone) => (
-              <button
-                key={tone.id}
-                type="button"
-                className="orbit-node orbit-node--planet"
-                data-accent-swatch={tone.id}
-                aria-label={`${dict.ui.orb.accent}: ${tone.label}`}
-                title={`${dict.ui.orb.accent}: ${tone.label}`}
-                aria-pressed={accent === tone.id}
-                onClick={() => setAccent(tone.id)}
-              >
-                <span className="orbit-node__orb">
-                  <img
-                    className="orbit-node__img"
-                    src={tone.image}
-                    alt=""
-                    draggable={false}
-                  />
-                </span>
-                <span className="orbit-node__label">{tone.label}</span>
-              </button>
-            ))}
+            {ACCENTS.map((tone) => {
+              const toneLabel = dict.ui.orb.accents[tone.id];
+              return (
+                <button
+                  key={tone.id}
+                  type="button"
+                  className="orbit-node orbit-node--planet"
+                  data-accent-swatch={tone.id}
+                  aria-label={`${dict.ui.orb.accent}: ${toneLabel}`}
+                  title={`${dict.ui.orb.accent}: ${toneLabel}`}
+                  aria-pressed={accent === tone.id}
+                  onClick={() => setAccent(tone.id)}
+                >
+                  <span className="orbit-node__orb">
+                    <img
+                      className="orbit-node__img"
+                      src={tone.image}
+                      alt=""
+                      draggable={false}
+                    />
+                  </span>
+                  <span className="orbit-node__label">{toneLabel}</span>
+                </button>
+              );
+            })}
           </div>
         </div>
       ), document.body) : null}

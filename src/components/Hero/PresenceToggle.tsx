@@ -30,8 +30,8 @@ export function PresenceToggle({
       title={pressed ? dict.presence.hideTitle : dict.presence.showTitle}
     >
       <span className="vh-crew__faces" aria-hidden="true">
-        {visibleCrew.map((person) => (
-          <span key={person.id} style={{ background: person.gradient }}>
+        {visibleCrew.map((person, index) => (
+          <span key={person.id} data-crew-slot={index}>
             {person.name[0]}
           </span>
         ))}

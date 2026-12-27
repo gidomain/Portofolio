@@ -11,9 +11,21 @@ import type { InsightNote } from '../../i18n/types';
 import { Eyebrow } from '../SectionHead';
 
 const ACCENT_VAR: Record<InsightNote['accent'], string> = {
-  coral: 'var(--coral)',
-  sky: 'var(--sky)',
-  mint: 'var(--mint)',
+  coral: 'var(--accent)',
+  sky: 'var(--accent-2)',
+  mint: 'color-mix(in srgb, var(--accent) 52%, var(--accent-2))',
+};
+
+const FACE_BG_VAR: Record<InsightNote['accent'], string> = {
+  coral: 'var(--accent-surface)',
+  sky: 'var(--accent-2-surface)',
+  mint: 'var(--accent-surface)',
+};
+
+const FACE_FG_VAR: Record<InsightNote['accent'], string> = {
+  coral: 'var(--on-accent)',
+  sky: 'var(--on-accent-2)',
+  mint: 'var(--on-accent)',
 };
 
 export function InsightsSection() {
@@ -79,6 +91,8 @@ export function InsightsSection() {
           {insights.items.map((note, index) => {
             const style = {
               '--note-c': ACCENT_VAR[note.accent],
+              '--note-face-bg': FACE_BG_VAR[note.accent],
+              '--note-face-fg': FACE_FG_VAR[note.accent],
               '--tilt': `${[-1.6, 1.1, -0.9][index] ?? 0}deg`,
             } as CSSProperties;
 

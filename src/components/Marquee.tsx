@@ -1,6 +1,10 @@
 import { useEffect, useRef } from 'react';
 import { MARQUEE_WORDS } from '../data/site';
 import { subscribeScroll } from '../lib/scroll';
+import {
+  isThemeTransitionActive,
+  subscribeThemeTransition,
+} from '../motion/themeReveal';
 
 interface MarqueeProps {
   items?: readonly string[];
@@ -41,7 +45,7 @@ export function Marquee({ items = MARQUEE_WORDS, tone = 'lime' }: MarqueeProps) 
     };
 
     const tick = (now: number): void => {
-      if (!inView || !visible) {
+      if (!inView || !visible || isThemeTransitionActive()) {
         rafId = 0;
         return;
       }
@@ -65,7 +69,7 @@ export function Marquee({ items = MARQUEE_WORDS, tone = 'lime' }: MarqueeProps) 
     };
 
     const syncLoop = (): void => {
-      if (inView && visible) {
+      if (inView && visible && !isThemeTransitionActive()) {
         if (!rafId) {
           lastNow = performance.now();
           rafId = requestAnimationFrame(tick);
@@ -75,6 +79,10 @@ export function Marquee({ items = MARQUEE_WORDS, tone = 'lime' }: MarqueeProps) 
         rafId = 0;
       }
     };
+
+    const unsubscribeTheme = subscribeThemeTransition(() => {
+      syncLoop();
+    });
 
     const unsubscribeScroll = subscribeScroll(() => {
       const now = performance.now();
@@ -119,6 +127,7 @@ export function Marquee({ items = MARQUEE_WORDS, tone = 'lime' }: MarqueeProps) 
 
     return () => {
       if (rafId) cancelAnimationFrame(rafId);
+      unsubscribeTheme();
       unsubscribeScroll();
       document.removeEventListener('visibilitychange', onVisibility);
       io?.disconnect();

@@ -8,18 +8,52 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import type { AccentId } from '../i18n/types';
 import {
-  createOctagonReveal,
-  type OctagonRevealController,
-} from '../motion/octagonReveal';
+  createThemeReveal,
+  type ThemeRevealController,
+} from '../motion/themeReveal';
 
 export type Theme = 'light' | 'dark';
 
 const STORAGE_KEY = 'anugrah:theme';
-const THEME_COLORS: Record<Theme, string> = {
-  dark: '#0c0d0b',
-  light: '#f4f1e6',
+const THEME_BG_INK: Record<Theme, Record<AccentId, string>> = {
+  dark: {
+    lime: '#121312',
+    signal: '#101012',
+    stuttgart: '#040404',
+    northvale: '#111726',
+    ember: '#081526',
+    tactical: '#121726',
+    champion: '#0c0f24',
+    oxblood: '#021824',
+    aegean: '#071629',
+    deepspace: '#011526',
+    titanium: '#0c1014',
+  },
+  light: {
+    lime: '#f5f7f2',
+    signal: '#f5f4ef',
+    stuttgart: '#f5f2ea',
+    northvale: '#f4f1ea',
+    ember: '#f7eedd',
+    tactical: '#f1f3f6',
+    champion: '#f7f8fb',
+    oxblood: '#f0edde',
+    aegean: '#efe8de',
+    deepspace: '#e8eef3',
+    titanium: '#f3f6f8',
+  },
 };
+
+function resolveActiveThemeColor(theme: Theme, root: HTMLElement): string {
+  const palette = THEME_BG_INK[theme];
+  const raw = root.dataset.accent as AccentId | undefined;
+  if (raw && raw in palette) {
+    return palette[raw];
+  }
+  return palette.lime;
+}
 
 interface ThemeContextValue {
   theme: Theme;
@@ -55,7 +89,7 @@ function applyTheme(theme: Theme): void {
   root.dataset.theme = theme;
   root.style.colorScheme = theme;
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute('content', THEME_COLORS[theme]);
+  if (meta) meta.setAttribute('content', resolveActiveThemeColor(theme, root));
 }
 
 function storeTheme(theme: Theme): void {
@@ -69,10 +103,10 @@ function storeTheme(theme: Theme): void {
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [theme, setThemeState] = useState<Theme>(initialTheme);
   const hasOverride = useRef<boolean>(readStoredTheme() !== null);
-  const revealRef = useRef<OctagonRevealController | null>(null);
+  const revealRef = useRef<ThemeRevealController | null>(null);
 
-  const getReveal = useCallback((): OctagonRevealController => {
-    if (!revealRef.current) revealRef.current = createOctagonReveal();
+  const getReveal = useCallback((): ThemeRevealController => {
+    if (!revealRef.current) revealRef.current = createThemeReveal();
     return revealRef.current;
   }, []);
 
@@ -109,13 +143,18 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const toggleTheme = useCallback(
     (originEl?: Element | null): void => {
       const next: Theme = theme === 'dark' ? 'light' : 'dark';
+      const direction = next === 'light' ? 'to-light' : 'to-dark';
       hasOverride.current = true;
-      getReveal().run(() => {
-        // Sync DOM before React commits so the transition snapshots the new theme.
-        storeTheme(next);
-        applyTheme(next);
-        setThemeState(next);
-      }, originEl);
+      getReveal().run(
+        () => {
+          // Sync DOM before React commits so the transition snapshots the new theme.
+          storeTheme(next);
+          applyTheme(next);
+          setThemeState(next);
+        },
+        direction,
+        originEl
+      );
     },
     [theme, getReveal]
   );

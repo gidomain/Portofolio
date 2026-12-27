@@ -2,12 +2,19 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { resolve, join, dirname, relative, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  OCTAGON_DURATION_MS,
-  OCTAGON_POLYGON_SIDES,
-  OCTAGON_TOTAL_FRAMES,
-  buildOctagonFrames,
-  octagonRadius,
-} from '../src/motion/octagonReveal.ts';
+  THEME_REVEAL_EASING,
+  THEME_REVEAL_FRAME_COUNT,
+  THEME_REVEAL_ROTATION_RAD,
+  THEME_REVEAL_SAFETY_SCALE,
+  THEME_REVEAL_TO_DARK_MS,
+  THEME_REVEAL_TO_LIGHT_MS,
+  THEME_REVEAL_VERTEX_COUNT,
+  buildThemeRevealSpec,
+  isThemeTransitionActive,
+  revealRadius,
+  setThemeTransitionActive,
+  subscribeThemeTransition,
+} from '../src/motion/themeReveal.ts';
 import {
   RADIAL_MIN_TARGET,
   RADIAL_SAFE_MARGIN,
@@ -23,85 +30,293 @@ const fail = (label, detail) => {
   console.log(`FAIL ${label} - ${detail}`);
 };
 
-/* ---------- 1. Octagon reveal pure geometry ---------- */
+/* ---------- 1. Liquid hexagon droplet theme reveal geometry & pub/sub ---------- */
 const viewports = [
   { origin: { x: 640, y: 360 }, viewport: { width: 1280, height: 720 } },
   { origin: { x: 120, y: 80 }, viewport: { width: 1280, height: 720 } },
+  { origin: { x: 0, y: 0 }, viewport: { width: 1440, height: 900 } },
+  { origin: { x: 1440, y: 900 }, viewport: { width: 1440, height: 900 } },
+  { origin: { x: 320, y: 568 }, viewport: { width: 320, height: 568 } },
+  { origin: { x: 260, y: 44 }, viewport: { width: 390, height: 844 } },
 ];
-function parsePolygon(frame) {
-  const match = /^polygon\((.+)\)$/.exec(frame.trim());
+const HEX_APOTHEM = Math.cos(Math.PI / 6);
+const expectedRevealMs = 620;
+
+function parsePolygon(value) {
+  const match = /^polygon\((.*)\)$/.exec(value.trim());
   if (!match) return null;
+  const raw = match[1].split(',');
   const points = [];
-  for (const part of match[1].split(',')) {
-    const point = /^(-?[\d.]+)px\s+(-?[\d.]+)px$/.exec(part.trim());
-    if (!point) return null;
-    points.push([Number(point[1]), Number(point[2])]);
+  for (const item of raw) {
+    const vertex = /^\s*(-?[\d.]+)px\s+(-?[\d.]+)px\s*$/.exec(item);
+    if (!vertex) return null;
+    points.push({ x: Number(vertex[1]), y: Number(vertex[2]) });
   }
   return points;
 }
-function insidePolygon(x, y, points) {
+
+function allAtOrigin(points, origin, tolerance = 0.05) {
+  return points.every(
+    (point) => Math.hypot(point.x - origin.x, point.y - origin.y) <= tolerance
+  );
+}
+
+function pointInPolygon(point, polygon) {
   let inside = false;
-  for (let i = 0, j = points.length - 1; i < points.length; j = i, i += 1) {
-    const [xi, yi] = points[i];
-    const [xj, yj] = points[j];
-    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) {
-      inside = !inside;
-    }
+  for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i, i += 1) {
+    const xi = polygon[i].x;
+    const yi = polygon[i].y;
+    const xj = polygon[j].x;
+    const yj = polygon[j].y;
+    const intersects =
+      yi > point.y !== yj > point.y &&
+      point.x < ((xj - xi) * (point.y - yi)) / (yj - yi) + xi;
+    if (intersects) inside = !inside;
   }
   return inside;
 }
-let octagonFailed = false;
-if (OCTAGON_TOTAL_FRAMES !== 15) {
-  octagonFailed = true;
-  fail('octagon reveal', `OCTAGON_TOTAL_FRAMES expected 15, got ${OCTAGON_TOTAL_FRAMES}`);
+
+function pointToSegmentDistance(point, a, b) {
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const lengthSq = dx * dx + dy * dy;
+  if (lengthSq === 0) return Math.hypot(point.x - a.x, point.y - a.y);
+  let t = ((point.x - a.x) * dx + (point.y - a.y) * dy) / lengthSq;
+  t = Math.max(0, Math.min(1, t));
+  const px = a.x + t * dx;
+  const py = a.y + t * dy;
+  return Math.hypot(point.x - px, point.y - py);
 }
-if (OCTAGON_POLYGON_SIDES !== 8) {
-  octagonFailed = true;
-  fail('octagon reveal', `OCTAGON_POLYGON_SIDES expected 8, got ${OCTAGON_POLYGON_SIDES}`);
+
+function minPolygonEdgeDistance(point, polygon) {
+  let min = Infinity;
+  for (let i = 0; i < polygon.length; i += 1) {
+    const a = polygon[i];
+    const b = polygon[(i + 1) % polygon.length];
+    min = Math.min(min, pointToSegmentDistance(point, a, b));
+  }
+  return min;
 }
-if (OCTAGON_DURATION_MS !== 750) {
-  octagonFailed = true;
-  fail('octagon reveal', `OCTAGON_DURATION_MS expected 750, got ${OCTAGON_DURATION_MS}`);
+
+let revealFailed = false;
+if (THEME_REVEAL_TO_LIGHT_MS !== expectedRevealMs) {
+  revealFailed = true;
+  fail(
+    'theme reveal',
+    `THEME_REVEAL_TO_LIGHT_MS expected ${expectedRevealMs}, got ${THEME_REVEAL_TO_LIGHT_MS}`
+  );
 }
+if (THEME_REVEAL_TO_DARK_MS !== expectedRevealMs) {
+  revealFailed = true;
+  fail(
+    'theme reveal',
+    `THEME_REVEAL_TO_DARK_MS expected ${expectedRevealMs}, got ${THEME_REVEAL_TO_DARK_MS}`
+  );
+}
+if (Math.abs(THEME_REVEAL_SAFETY_SCALE - 1.08) > 1e-9) {
+  revealFailed = true;
+  fail(
+    'theme reveal',
+    `THEME_REVEAL_SAFETY_SCALE expected 1.08, got ${THEME_REVEAL_SAFETY_SCALE}`
+  );
+}
+if (
+  THEME_REVEAL_FRAME_COUNT !== 48 ||
+  THEME_REVEAL_VERTEX_COUNT !== 24 ||
+  THEME_REVEAL_EASING !== 'linear'
+) {
+  revealFailed = true;
+  fail(
+    'theme reveal',
+    `expected 48 frames / 24 vertices / linear easing, got ${THEME_REVEAL_FRAME_COUNT} / ${THEME_REVEAL_VERTEX_COUNT} / ${THEME_REVEAL_EASING}`
+  );
+}
+
 for (const { origin, viewport } of viewports) {
-  const frames = buildOctagonFrames(origin, viewport);
-  if (frames.length !== OCTAGON_TOTAL_FRAMES + 1) {
-    octagonFailed = true;
-    fail('octagon reveal', `expected 16 keyframes, got ${frames.length}`);
-  }
-  const parsed = frames.map(parsePolygon);
-  if (parsed.some((points) => !points || points.length !== OCTAGON_POLYGON_SIDES)) {
-    octagonFailed = true;
-    fail('octagon reveal', 'every keyframe must contain an 8-point polygon');
-    continue;
-  }
   const farthest = Math.hypot(
     Math.max(origin.x, viewport.width - origin.x),
     Math.max(origin.y, viewport.height - origin.y)
   );
-  const radius = octagonRadius(origin, viewport);
-  if (Math.abs(radius - farthest * 1.1) > 1e-9) {
-    octagonFailed = true;
-    fail('octagon reveal', `radius ${radius} is not farthest ${farthest} * 1.1`);
+  const radius = revealRadius(origin, viewport);
+  const expectedRadius = (farthest / HEX_APOTHEM) * 1.08;
+  if (Math.abs(radius - expectedRadius) > 1e-9) {
+    revealFailed = true;
+    fail(
+      'theme reveal',
+      `radius ${radius} is not (farthest ${farthest} / cos30) * 1.08 = ${expectedRadius}`
+    );
   }
-  const last = parsed[parsed.length - 1];
+
+  const lightSpec = buildThemeRevealSpec(origin, viewport, 'to-light');
+  const darkSpec = buildThemeRevealSpec(origin, viewport, 'to-dark');
+
+  if (
+    lightSpec.pseudoElement !== '::view-transition-new(root)' ||
+    lightSpec.duration !== expectedRevealMs ||
+    lightSpec.easing !== 'linear'
+  ) {
+    revealFailed = true;
+    fail(
+      'theme reveal',
+      'to-light spec must target ::view-transition-new(root) over 620ms linear'
+    );
+  }
+  if (
+    darkSpec.pseudoElement !== '::view-transition-old(root)' ||
+    darkSpec.duration !== expectedRevealMs ||
+    darkSpec.easing !== 'linear'
+  ) {
+    revealFailed = true;
+    fail(
+      'theme reveal',
+      'to-dark spec must target ::view-transition-old(root) over 620ms linear'
+    );
+  }
+
+  for (const [label, spec] of [
+    ['to-light', lightSpec],
+    ['to-dark', darkSpec],
+  ]) {
+    if (spec.clipPath.length !== 48) {
+      revealFailed = true;
+      fail(
+        'theme reveal',
+        `${label} expected 48 keyframes, got ${spec.clipPath.length}`
+      );
+      continue;
+    }
+    spec.clipPath.forEach((frame, frameIndex) => {
+      const polygon = parsePolygon(frame);
+      if (!polygon || polygon.length !== 24) {
+        revealFailed = true;
+        fail(
+          'theme reveal',
+          `${label} frame ${frameIndex} is not a 24-vertex polygon(...)`
+        );
+        return;
+      }
+      if (
+        polygon.some(
+          (point) => !Number.isFinite(point.x) || !Number.isFinite(point.y)
+        )
+      ) {
+        revealFailed = true;
+        fail('theme reveal', `${label} frame ${frameIndex} has non-finite vertices`);
+      }
+    });
+  }
+
+  const lightFirst = parsePolygon(lightSpec.clipPath[0]);
+  const lightLast = parsePolygon(lightSpec.clipPath[47]);
+  const darkFirst = parsePolygon(darkSpec.clipPath[0]);
+  const darkLast = parsePolygon(darkSpec.clipPath[47]);
+  if (!lightFirst || !lightLast || !darkFirst || !darkLast) {
+    revealFailed = true;
+    fail('theme reveal', 'could not parse boundary polygon frames');
+    continue;
+  }
+
+  if (!allAtOrigin(lightFirst, origin)) {
+    revealFailed = true;
+    fail('theme reveal', 'to-light must start from a zero-radius droplet at origin');
+  }
+  if (!allAtOrigin(darkLast, origin)) {
+    revealFailed = true;
+    fail('theme reveal', 'to-dark must end at a zero-radius droplet at origin');
+  }
+
   const corners = [
     [0, 0],
     [viewport.width, 0],
     [0, viewport.height],
     [viewport.width, viewport.height],
   ];
-  for (const [x, y] of corners) {
-    if (!insidePolygon(x, y, last)) {
-      octagonFailed = true;
-      fail('octagon reveal', `final polygon misses corner (${x}, ${y})`);
+
+  const checkFullCover = (label, polygon) => {
+    const apothem = minPolygonEdgeDistance(origin, polygon);
+    const expectedApothem = farthest * 1.08;
+    if (Math.abs(apothem - expectedApothem) > 0.12) {
+      revealFailed = true;
+      fail(
+        'theme reveal',
+        `${label} apothem ${apothem.toFixed(3)} does not match farthest*1.08 ${expectedApothem.toFixed(3)}`
+      );
+    }
+    for (const [cx, cy] of corners) {
+      const corner = { x: cx, y: cy };
+      const inside = pointInPolygon(corner, polygon);
+      const margin = minPolygonEdgeDistance(corner, polygon);
+      if (!inside || !(margin > 0.05 * farthest)) {
+        revealFailed = true;
+        fail(
+          'theme reveal',
+          `${label} fails to enclose corner (${cx}, ${cy}) with positive margin (margin ${margin.toFixed(2)}px)`
+        );
+      }
+    }
+  };
+
+  checkFullCover('to-light final frame', lightLast);
+  checkFullCover('to-dark initial frame', darkFirst);
+
+  // Directional twist: to-light final frame is +24deg rotated vs to-dark initial frame.
+  const cos = Math.cos(-THEME_REVEAL_ROTATION_RAD);
+  const sin = Math.sin(-THEME_REVEAL_ROTATION_RAD);
+  if (lightLast.length !== darkFirst.length) {
+    revealFailed = true;
+    fail('theme reveal', 'light/dark frame vertex counts differ');
+  } else {
+    let maxDelta = 0;
+    for (let index = 0; index < lightLast.length; index += 1) {
+      const lx = lightLast[index].x - origin.x;
+      const ly = lightLast[index].y - origin.y;
+      const unrotatedX = origin.x + lx * cos - ly * sin;
+      const unrotatedY = origin.y + lx * sin + ly * cos;
+      maxDelta = Math.max(
+        maxDelta,
+        Math.hypot(unrotatedX - darkFirst[index].x, unrotatedY - darkFirst[index].y)
+      );
+    }
+    if (maxDelta > 0.05) {
+      revealFailed = true;
+      fail(
+        'theme reveal',
+        `directional +24deg twist mismatch maxDelta=${maxDelta.toFixed(4)}px`
+      );
     }
   }
+
+  if (lightSpec.clipPath[24] === lightSpec.clipPath[47]) {
+    revealFailed = true;
+    fail('theme reveal', 'mid-flight liquid frame must differ from final cover frame');
+  }
 }
-if (!octagonFailed) {
+
+const observedStates = [];
+const unsub = subscribeThemeTransition((active) => observedStates.push(active));
+setThemeTransitionActive(true);
+const activeDuring = isThemeTransitionActive();
+setThemeTransitionActive(false);
+const activeAfter = isThemeTransitionActive();
+unsub();
+setThemeTransitionActive(true);
+setThemeTransitionActive(false);
+
+if (
+  !activeDuring ||
+  activeAfter ||
+  observedStates.length !== 2 ||
+  observedStates[0] !== true ||
+  observedStates[1] !== false
+) {
+  revealFailed = true;
+  fail('theme reveal', `pause pub/sub failed: states=${JSON.stringify(observedStates)}`);
+}
+
+if (!revealFailed) {
   ok(
-    'octagon reveal',
-    `16 keyframes x 8 points, radius = farthest * 1.1, final frame covers all corners (${OCTAGON_DURATION_MS}ms)`
+    'theme reveal',
+    `two-way liquid hexagon droplet (to-light ${THEME_REVEAL_TO_LIGHT_MS}ms new-root 0->R, to-dark ${THEME_REVEAL_TO_DARK_MS}ms old-root R->0, 48 keyframes x 24-vertex polygon, apothem radius = (farthest / cos30) * 1.08, 4-corner enclosure at center & corner origins, +/-24deg twist + rAF pause pub/sub)`
   );
 }
 
@@ -268,16 +483,18 @@ if (innerHtmlFiles.length > 0) {
   ok('innerHTML guard', `0 occurrences across ${srcFiles.length} files`);
 }
 
-/* ---------- 5. Crew presence default off ---------- */
+/* ---------- 5. Crew presence default on ---------- */
 if (CREW_DEFAULT_ON !== true) {
   fail('crew default', `CREW_DEFAULT_ON expected true, got ${String(CREW_DEFAULT_ON)}`);
 } else {
   ok('crew default', 'CREW_DEFAULT_ON === true');
 }
 
-/* ---------- 6. Theme transition CSS + reduced-motion transition coverage ---------- */
+/* ---------- 6. Theme transition CSS + snapshot guard + reduced-motion coverage ---------- */
 const baseCss = readFileSync(join(root, 'src/styles/base.css'), 'utf8');
+const tokensCss = readFileSync(join(root, 'src/styles/tokens.css'), 'utf8');
 const baseNoSpace = baseCss.replace(/\s+/g, ' ');
+const tokensNoSpace = tokensCss.replace(/\s+/g, ' ');
 const themeCssChecks = [
   [
     '::view-transition-old(root), ::view-transition-new(root) reset',
@@ -287,6 +504,22 @@ const themeCssChecks = [
   ],
   ['old root z-index 1', /::view-transition-old\(root\)\s*\{[^}]*z-index:\s*1;/s.test(baseCss)],
   ['new root z-index 2', /::view-transition-new\(root\)\s*\{[^}]*z-index:\s*2;/s.test(baseCss)],
+  [
+    'to-dark new root z-index 1',
+    /html\[data-vt-dir=['"]to-dark['"]\]::view-transition-new\(root\)\s*\{[^}]*z-index:\s*1;/s.test(
+      baseCss
+    ),
+  ],
+  [
+    'to-dark old root z-index 2',
+    /html\[data-vt-dir=['"]to-dark['"]\]::view-transition-old\(root\)\s*\{[^}]*z-index:\s*2;/s.test(
+      baseCss
+    ),
+  ],
+  [
+    'snapshot transition guard html[data-vt-dir]',
+    /html\[data-vt-dir\][^{]*\{\s*transition:\s*none\s*!important;\s*\}/.test(tokensNoSpace),
+  ],
   [
     'reduced-motion transition-duration guard',
     /@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{[\s\S]*?transition-duration:\s*0\.001ms !important;/.test(
@@ -302,7 +535,10 @@ for (const [label, passed] of themeCssChecks) {
   }
 }
 if (!themeCssFailed) {
-  ok('theme transition css', 'view-transition root rules and reduced-motion transition reset present');
+  ok(
+    'theme transition css',
+    'two-way view-transition root rules, html[data-vt-dir] snapshot guard, and reduced-motion reset present'
+  );
 }
 
 if (failures.length > 0) {

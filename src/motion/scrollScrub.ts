@@ -59,6 +59,7 @@ export function createScrollScrub(
   let ptrX = 0;
   let ptrY = 0;
   let ptrRaf = 0;
+  let lastPtrTime = 0;
   let stageRect: DOMRect | null = null;
 
   function measure(): void {
@@ -159,24 +160,33 @@ export function createScrollScrub(
     }
   }
 
-  function pointerFrame(): void {
+  function pointerFrame(now: number = performance.now()): void {
     ptrRaf = 0;
     if (destroyed || !stage) return;
-    ptrX += (ptrTargetX - ptrX) * 0.11;
-    ptrY += (ptrTargetY - ptrY) * 0.11;
+    const dt = lastPtrTime
+      ? Math.min(Math.max((now - lastPtrTime) / 1000, 0.001), 0.05)
+      : 1 / 60;
+    lastPtrTime = now;
+    const alpha = 1 - Math.exp(-7.2 * dt);
+    ptrX += (ptrTargetX - ptrX) * alpha;
+    ptrY += (ptrTargetY - ptrY) * alpha;
     const settled =
       Math.abs(ptrTargetX - ptrX) <= 0.0015 &&
       Math.abs(ptrTargetY - ptrY) <= 0.0015;
     if (settled) {
       ptrX = ptrTargetX;
       ptrY = ptrTargetY;
+      lastPtrTime = 0;
     }
     applyPointerParallax(ptrX, ptrY);
     if (!settled) ptrRaf = requestAnimationFrame(pointerFrame);
   }
 
   function schedulePointer(): void {
-    if (!ptrRaf && stage) ptrRaf = requestAnimationFrame(pointerFrame);
+    if (!ptrRaf && stage) {
+      lastPtrTime = 0;
+      ptrRaf = requestAnimationFrame(pointerFrame);
+    }
   }
 
   // shortcut: pointer parallax runs only on fine desktop pointers while hero is active; revisit if touch gyro parallax is requested.
