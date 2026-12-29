@@ -337,6 +337,7 @@ export function createPresenceEngine({
   const activeStrokes: ActiveStroke[] = [];
   const activeNotes: ActiveNote[] = [];
   const timers = new Set<number>();
+  const waitPauses = new Set<() => void>();
   let enabled = false;
   let destroyed = false;
   let gen = 0;
@@ -592,17 +593,42 @@ export function createPresenceEngine({
 
   function wait(ms: number): Promise<void> {
     return new Promise((resolve) => {
-      const id = window.setTimeout(() => {
-        timers.delete(id);
+      let settled = false;
+      let unsub: (() => void) | null = null;
+      const finish = (): void => {
+        if (settled) return;
+        settled = true;
+        unsub?.();
+        unsub = null;
+        waitPauses.delete(cancel);
         resolve();
-      }, ms);
-      timers.add(id);
+      };
+      const cancel = (): void => finish();
+      const schedule = (): void => {
+        const id = window.setTimeout(() => {
+          timers.delete(id);
+          if (settled) return;
+          if (isThemeTransitionActive()) {
+            waitPauses.add(cancel);
+            unsub = subscribeThemeTransition((active) => {
+              if (active) return;
+              finish();
+            });
+            return;
+          }
+          finish();
+        }, ms);
+        timers.add(id);
+      };
+      schedule();
     });
   }
 
   function clearTimers(): void {
     for (const id of timers) window.clearTimeout(id);
     timers.clear();
+    for (const cancel of [...waitPauses]) cancel();
+    waitPauses.clear();
   }
 
   function revealIntroChars(): void {

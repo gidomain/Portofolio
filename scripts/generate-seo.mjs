@@ -69,9 +69,26 @@ function escapeXml(value) {
   return escapeHtml(value);
 }
 
-/** Normalize VITE_SITE_URL to origin + path with no trailing slash. */
-export function normalizeSiteUrl(raw = process.env.VITE_SITE_URL) {
-  const value = (raw ?? '').trim() || DEFAULT_SITE_URL;
+function asHttpsUrl(raw) {
+  const value = (raw ?? '').trim();
+  if (!value) return '';
+  return `https://${value.replace(/^https?:\/\//i, '')}`;
+}
+
+/** Resolve site URL: explicit Vite env, then Vercel hostnames, then GH Pages. */
+export function resolveSiteUrlEnv(env = process.env) {
+  const explicit = (env.VITE_SITE_URL ?? '').trim();
+  if (explicit) return explicit;
+  const production = asHttpsUrl(env.VERCEL_PROJECT_PRODUCTION_URL);
+  if (production) return production;
+  const deployment = asHttpsUrl(env.VERCEL_URL);
+  if (deployment) return deployment;
+  return DEFAULT_SITE_URL;
+}
+
+/** Normalize site URL to origin + path with no trailing slash. */
+export function normalizeSiteUrl(raw) {
+  const value = (raw ?? '').trim() || resolveSiteUrlEnv();
   let parsed;
   try {
     parsed = new URL(value);

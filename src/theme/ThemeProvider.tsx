@@ -12,6 +12,7 @@ import type { AccentId } from '../i18n/types';
 import {
   createThemeReveal,
   type ThemeRevealController,
+  type ThemeRevealOrigin,
 } from '../motion/themeReveal';
 
 export type Theme = 'light' | 'dark';
@@ -55,10 +56,12 @@ function resolveActiveThemeColor(theme: Theme, root: HTMLElement): string {
   return palette.lime;
 }
 
+export type ThemeToggleOrigin = Element | ThemeRevealOrigin | null;
+
 interface ThemeContextValue {
   theme: Theme;
   setTheme: (theme: Theme) => void;
-  toggleTheme: (originEl?: Element | null) => void;
+  toggleTheme: (origin?: ThemeToggleOrigin) => void;
 }
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
@@ -141,7 +144,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const toggleTheme = useCallback(
-    (originEl?: Element | null): void => {
+    (origin?: ThemeToggleOrigin): void => {
       const next: Theme = theme === 'dark' ? 'light' : 'dark';
       const direction = next === 'light' ? 'to-light' : 'to-dark';
       hasOverride.current = true;
@@ -153,7 +156,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
           setThemeState(next);
         },
         direction,
-        originEl
+        origin
       );
     },
     [theme, getReveal]

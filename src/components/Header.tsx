@@ -955,9 +955,15 @@ export function Header({ presence, page }: HeaderProps) {
               aria-label={themeLabel}
               title={themeLabel}
               onClick={(event) => {
-                const origin = event.currentTarget;
+                const rect = event.currentTarget.getBoundingClientRect();
+                const origin = {
+                  x: rect.left + rect.width / 2,
+                  y: rect.top + rect.height / 2,
+                };
                 close();
-                toggleTheme(origin);
+                // Let Orbit unmount/commit before starting the View Transition
+                // so old and new snapshots never disagree on dialog presence.
+                requestAnimationFrame(() => toggleTheme(origin));
               }}
             >
               <span className="orbit-node__orb">

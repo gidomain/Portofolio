@@ -19,6 +19,10 @@ import { usePresence } from './hooks/usePresence';
 import { useScrollReveal } from './hooks/useScrollReveal';
 import { dict, type SectionId } from './i18n';
 import { parseRoute, type RouteTarget } from './lib/route';
+import {
+  acquireTransition,
+  subscribeTransition,
+} from './motion/transitionLock';
 import './styles/tokens.css';
 import './styles/base.css';
 import './styles/hero-presence.css';
@@ -97,10 +101,17 @@ export default function App() {
   const pendingRouteRef = useRef<RouteTarget | null>(null);
   const transitionTokenRef = useRef(0);
   const timersRef = useRef<number[]>([]);
+  const curtainReleaseRef = useRef<(() => void) | null>(null);
 
   const clearTimers = useCallback((): void => {
     for (const id of timersRef.current) window.clearTimeout(id);
     timersRef.current = [];
+  }, []);
+
+  const releaseCurtain = useCallback((): void => {
+    const release = curtainReleaseRef.current;
+    curtainReleaseRef.current = null;
+    release?.();
   }, []);
 
   const presence = usePresence({
@@ -126,6 +137,12 @@ export default function App() {
 
   /* ---------- hash-driven page routing + curtain transition ---------- */
   useEffect(() => {
+    let retryUnsub: (() => void) | null = null;
+    const clearRetry = (): void => {
+      retryUnsub?.();
+      retryUnsub = null;
+    };
+
     const handleLocation = (): void => {
       const next = parseRoute(window.location.hash);
       if (!next) return;
@@ -145,6 +162,7 @@ export default function App() {
           transitionTokenRef.current += 1;
           pendingRouteRef.current = null;
           setCurtain(null);
+          releaseCurtain();
         }
         return;
       }
@@ -155,6 +173,7 @@ export default function App() {
         transitionTokenRef.current += 1;
         pendingRouteRef.current = null;
         setCurtain(null);
+        releaseCurtain();
         setRoute(next);
         return;
       }
@@ -163,15 +182,31 @@ export default function App() {
         reducedRef.current ||
         window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-      clearTimers();
-      transitionTokenRef.current += 1;
-
       if (prefersReduced) {
+        clearTimers();
+        transitionTokenRef.current += 1;
         pendingRouteRef.current = null;
         setCurtain(null);
+        releaseCurtain();
         setRoute(next);
         return;
       }
+
+      const release = acquireTransition('curtain');
+      if (!release) {
+        if (!retryUnsub) {
+          retryUnsub = subscribeTransition((active) => {
+            if (active) return;
+            clearRetry();
+            handleLocation();
+          });
+        }
+        return;
+      }
+
+      clearTimers();
+      transitionTokenRef.current += 1;
+      curtainReleaseRef.current = release;
 
       const token = transitionTokenRef.current;
       pendingRouteRef.current = next;
@@ -195,6 +230,7 @@ export default function App() {
           if (transitionTokenRef.current !== token) return;
           pendingRouteRef.current = null;
           setCurtain(null);
+          releaseCurtain();
         }, CURTAIN_TOTAL_MS)
       );
     };
@@ -204,10 +240,13 @@ export default function App() {
     return () => {
       window.removeEventListener('hashchange', handleLocation);
       window.removeEventListener('popstate', handleLocation);
+      clearRetry();
       clearTimers();
       transitionTokenRef.current += 1;
+      pendingRouteRef.current = null;
+      releaseCurtain();
     };
-  }, [clearTimers]);
+  }, [clearTimers, releaseCurtain]);
 
   const isHome = route.page === 'hero';
 

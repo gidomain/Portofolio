@@ -1,4 +1,8 @@
 import { subscribeScroll } from '../lib/scroll';
+import {
+  isThemeTransitionActive,
+  subscribeThemeTransition,
+} from './themeReveal';
 import type { DestroyFn, ScrollScrubConfig } from './types';
 
 const PIN_QUERY = '(min-width: 901px)';
@@ -49,6 +53,7 @@ export function createScrollScrub(
   let rafId = 0;
   let lastFrameTime = 0;
   let destroyed = false;
+  let transitionActive = isThemeTransitionActive();
   let pinned = false;
   let heroTop = 0;
   let heroHeight = 1;
@@ -111,7 +116,12 @@ export function createScrollScrub(
   }
 
   function frame(now: number = performance.now()): void {
-    if (destroyed) return;
+    if (destroyed || transitionActive) {
+      rafId = 0;
+      running = false;
+      lastFrameTime = 0;
+      return;
+    }
     const dt = lastFrameTime ? Math.min(Math.max((now - lastFrameTime) / 1000, 0.001), 0.05) : 1 / 60;
     lastFrameTime = now;
     const alpha = 1 - Math.exp(-18 * dt);
@@ -134,7 +144,7 @@ export function createScrollScrub(
       ? Math.max(heroHeight - window.innerHeight, 1)
       : heroHeight;
     target = clamp(-(heroTop - window.scrollY) / range, 0, 1);
-    if (!running) {
+    if (!transitionActive && !running) {
       running = true;
       rafId = requestAnimationFrame(frame);
     }
@@ -162,7 +172,7 @@ export function createScrollScrub(
 
   function pointerFrame(now: number = performance.now()): void {
     ptrRaf = 0;
-    if (destroyed || !stage) return;
+    if (destroyed || transitionActive || !stage) return;
     const dt = lastPtrTime
       ? Math.min(Math.max((now - lastPtrTime) / 1000, 0.001), 0.05)
       : 1 / 60;
@@ -183,7 +193,7 @@ export function createScrollScrub(
   }
 
   function schedulePointer(): void {
-    if (!ptrRaf && stage) {
+    if (!ptrRaf && stage && !transitionActive) {
       lastPtrTime = 0;
       ptrRaf = requestAnimationFrame(pointerFrame);
     }
@@ -220,6 +230,21 @@ export function createScrollScrub(
   }
 
   const unsubscribeScroll = subscribeScroll(onScroll);
+  const unsubscribeTransition = subscribeThemeTransition((active) => {
+    transitionActive = active;
+    if (active) {
+      running = false;
+      cancelAnimationFrame(rafId);
+      cancelAnimationFrame(ptrRaf);
+      rafId = 0;
+      ptrRaf = 0;
+      lastFrameTime = 0;
+      lastPtrTime = 0;
+      return;
+    }
+    onScroll();
+    if (ptrTargetX !== 0 || ptrTargetY !== 0) schedulePointer();
+  });
   window.addEventListener('resize', onResize, { passive: true });
   pinQuery.addEventListener('change', onResize);
   stage?.addEventListener('pointerenter', onPointerEnter, { passive: true });
@@ -246,6 +271,7 @@ export function createScrollScrub(
     rafId = 0;
     ptrRaf = 0;
     unsubscribeScroll();
+    unsubscribeTransition();
     window.removeEventListener('resize', onResize);
     pinQuery.removeEventListener('change', onResize);
     stage?.removeEventListener('pointerenter', onPointerEnter);
