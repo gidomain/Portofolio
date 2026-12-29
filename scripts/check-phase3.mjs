@@ -261,7 +261,7 @@ for (const page of PAGES) {
         fail(label, `${page.file} JSON-LD jobTitle expected "${page.jobTitle}"`);
       }
       if (data.url !== ID_URL) fail(label, `${page.file} JSON-LD url expected ${ID_URL}`);
-      if (data.email !== 'mailto:anugrahmramadhan@gmail.com') {
+      if (data.email !== 'mailto:workspacenugi@gmail.com') {
         fail(label, `${page.file} JSON-LD email mismatch`);
       }
       if (
@@ -291,7 +291,7 @@ for (const page of PAGES) {
     if (!noscript.includes(page.noscriptNeedle)) {
       fail(label, `${page.file} <noscript> does not contain the ${page.locale} summary`);
     }
-    if (!noscript.includes('mailto:anugrahmramadhan@gmail.com') || !noscript.includes(page.switchUrl)) {
+    if (!noscript.includes('mailto:workspacenugi@gmail.com') || !noscript.includes(page.switchUrl)) {
       fail(label, `${page.file} <noscript> must keep contact and language-switch links`);
     }
   }

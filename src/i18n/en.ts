@@ -661,7 +661,7 @@ export const en: Dictionary = {
       "Whether it's designing a system, untangling an ongoing rollout, or exploring a role on your team, a quick email or WhatsApp message is enough to get started.",
     primaryCta: {
       label: 'Send email',
-      href: 'mailto:anugrahmramadhan@gmail.com',
+      href: 'mailto:workspacenugi@gmail.com',
     },
     secondaryCta: {
       label: 'Chat on WhatsApp',
@@ -683,7 +683,7 @@ export const en: Dictionary = {
       },
       {
         q: 'What is the fastest way to start a conversation?',
-        a: 'WhatsApp is fastest for quick coordination or brief questions. For detailed project scopes or formal role discussions, email anugrahmramadhan@gmail.com directly.',
+        a: 'WhatsApp is fastest for quick coordination or brief questions. For detailed project scopes or formal role discussions, email workspacenugi@gmail.com directly.',
       },
     ],
     infoTitle: 'Contact Details',
@@ -703,7 +703,7 @@ export const en: Dictionary = {
       {
         id: 'email',
         label: 'Email',
-        value: 'anugrahmramadhan@gmail.com',
+        value: 'workspacenugi@gmail.com',
       },
       {
         id: 'github',

@@ -662,7 +662,7 @@ export const id: Dictionary = {
       'Entah itu soal merancang sistem, merapikan proyek yang sedang berjalan, atau membicarakan peluang bergabung di tim Anda, pesan singkat lewat email atau WhatsApp sudah cukup untuk memulai.',
     primaryCta: {
       label: 'Kirim email',
-      href: 'mailto:anugrahmramadhan@gmail.com',
+      href: 'mailto:workspacenugi@gmail.com',
     },
     secondaryCta: {
       label: 'Chat WhatsApp',
@@ -684,7 +684,7 @@ export const id: Dictionary = {
       },
       {
         q: 'Kanal mana yang paling cepat untuk mulai berdiskusi?',
-        a: 'Untuk koordinasi cepat atau pertanyaan singkat, WhatsApp paling responsif. Untuk detail proyek atau peluang kerja, silakan kirim email ke anugrahmramadhan@gmail.com.',
+        a: 'Untuk koordinasi cepat atau pertanyaan singkat, WhatsApp paling responsif. Untuk detail proyek atau peluang kerja, silakan kirim email ke workspacenugi@gmail.com.',
       },
     ],
     infoTitle: 'Detail Kontak',
@@ -704,7 +704,7 @@ export const id: Dictionary = {
       {
         id: 'email',
         label: 'Email',
-        value: 'anugrahmramadhan@gmail.com',
+        value: 'workspacenugi@gmail.com',
       },
       {
         id: 'github',

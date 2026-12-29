@@ -15,7 +15,7 @@ const OG_IMAGE = {
 };
 
 const CONTACT = {
-  email: 'anugrahmramadhan@gmail.com',
+  email: 'workspacenugi@gmail.com',
   whatsappUrl: 'https://wa.me/6281394905300',
   whatsappLabel: '+62 813-9490-5300',
   instagram: 'https://instagram.com/nugist',
