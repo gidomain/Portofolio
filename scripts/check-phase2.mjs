@@ -2,21 +2,30 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { resolve, join, dirname, relative, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  THEME_REVEAL_BANDS,
-  THEME_REVEAL_BAND_COUNT,
-  THEME_REVEAL_BAND_DELAY_MS,
+  THEME_REVEAL_BASE_SIZE,
   THEME_REVEAL_CURVE,
   THEME_REVEAL_EASING,
-  THEME_REVEAL_FRAME_COUNT,
-  THEME_REVEAL_LAYER_MS,
-  THEME_REVEAL_ROOT_DELAY_MS,
+  THEME_REVEAL_ENTER_LAYER_MS,
+  THEME_REVEAL_ENTER_MS,
+  THEME_REVEAL_ENTER_STAGGER_MS,
+  THEME_REVEAL_EXIT_LAYER_MS,
+  THEME_REVEAL_EXIT_STAGGER_MS,
+  THEME_REVEAL_EXIT_START_MS,
+  THEME_REVEAL_LAYERS,
+  THEME_REVEAL_LAYER_COUNT,
+  THEME_REVEAL_MIN_SCALE,
+  THEME_REVEAL_POLYGON_POINTS,
+  THEME_REVEAL_ROTATION_DEG,
   THEME_REVEAL_ROTATION_RAD,
   THEME_REVEAL_SAFETY_SCALE,
+  THEME_REVEAL_SWAP_MS,
   THEME_REVEAL_TO_DARK_MS,
   THEME_REVEAL_TO_LIGHT_MS,
+  THEME_REVEAL_TOTAL_MS,
   THEME_REVEAL_VERTEX_COUNT,
   buildThemeRevealSpec,
   isThemeTransitionActive,
+  projectHexagonPolygon,
   revealRadius,
   subscribeThemeTransition,
 } from '../src/motion/themeReveal.ts';
@@ -41,7 +50,7 @@ const fail = (label, detail) => {
   console.log(`FAIL ${label} - ${detail}`);
 };
 
-/* ---------- 1. Liquid hexagon droplet theme reveal geometry & pub/sub ---------- */
+/* ---------- 1. GPU compositor 3-layer SVG liquid hexagon geometry & pub/sub ---------- */
 const viewports = [
   { origin: { x: 640, y: 360 }, viewport: { width: 1280, height: 720 } },
   { origin: { x: 120, y: 80 }, viewport: { width: 1280, height: 720 } },
@@ -49,36 +58,47 @@ const viewports = [
   { origin: { x: 1440, y: 900 }, viewport: { width: 1440, height: 900 } },
   { origin: { x: 320, y: 568 }, viewport: { width: 320, height: 568 } },
   { origin: { x: 260, y: 44 }, viewport: { width: 390, height: 844 } },
+  { origin: { x: 2420, y: 48 }, viewport: { width: 2560, height: 1440 } },
 ];
 const HEX_APOTHEM = Math.cos(Math.PI / 6);
-const expectedLayerMs = 640;
-const expectedBandDelayMs = 50;
-const expectedRootDelayMs = 100;
-const expectedRevealMs = expectedLayerMs + expectedRootDelayMs;
-const expectedFrameCount = 43;
 const expectedCurve = [0.76, 0, 0.24, 1];
-const expectedBands = [
-  { id: 'vt-band-1', token: '--accent-surface', className: 'theme-band theme-band--accent' },
-  { id: 'vt-band-2', token: '--accent-2-surface', className: 'theme-band theme-band--accent-2' },
+const expectedEasing = 'cubic-bezier(0.76, 0, 0.24, 1)';
+const expectedLayers = [
+  {
+    id: 'hexa-back',
+    token: '--accent-surface',
+    cssVar: '--hexa-back',
+    zIndex: 1,
+    enterDelay: 0,
+    exitDelay: 110,
+  },
+  {
+    id: 'hexa-mid',
+    token: '--accent-2-surface',
+    cssVar: '--hexa-mid',
+    zIndex: 2,
+    enterDelay: 60,
+    exitDelay: 55,
+  },
+  {
+    id: 'hexa-front',
+    token: '--bg-ink',
+    cssVar: '--hexa-front',
+    zIndex: 3,
+    enterDelay: 120,
+    exitDelay: 0,
+  },
 ];
 
-function parsePolygon(value) {
-  const match = /^polygon\((.*)\)$/.exec(value.trim());
-  if (!match) return null;
-  const raw = match[1].split(',');
+function parseSvgPoints(value) {
+  const parts = value.trim().split(/\s+/);
   const points = [];
-  for (const item of raw) {
-    const vertex = /^\s*(-?[\d.]+)px\s+(-?[\d.]+)px\s*$/.exec(item);
-    if (!vertex) return null;
-    points.push({ x: Number(vertex[1]), y: Number(vertex[2]) });
+  for (const part of parts) {
+    const match = /^(-?[\d.]+),(-?[\d.]+)$/.exec(part);
+    if (!match) return null;
+    points.push({ x: Number(match[1]), y: Number(match[2]) });
   }
   return points;
-}
-
-function allAtOrigin(points, origin, tolerance = 0.05) {
-  return points.every(
-    (point) => Math.hypot(point.x - origin.x, point.y - origin.y) <= tolerance
-  );
 }
 
 function pointInPolygon(point, polygon) {
@@ -120,88 +140,85 @@ function minPolygonEdgeDistance(point, polygon) {
 
 let revealFailed = false;
 if (
-  THEME_REVEAL_TO_LIGHT_MS < 720 ||
-  THEME_REVEAL_TO_LIGHT_MS > 820 ||
-  THEME_REVEAL_TO_LIGHT_MS !== expectedRevealMs
+  THEME_REVEAL_TOTAL_MS < 820 ||
+  THEME_REVEAL_TOTAL_MS > 940 ||
+  THEME_REVEAL_TO_LIGHT_MS !== THEME_REVEAL_TOTAL_MS ||
+  THEME_REVEAL_TO_DARK_MS !== THEME_REVEAL_TOTAL_MS
 ) {
   revealFailed = true;
   fail(
     'theme reveal',
-    `THEME_REVEAL_TO_LIGHT_MS expected ${expectedRevealMs}ms inside 720-820ms, got ${THEME_REVEAL_TO_LIGHT_MS}`
+    `total duration expected inside 820-940ms, got light=${THEME_REVEAL_TO_LIGHT_MS} dark=${THEME_REVEAL_TO_DARK_MS}`
   );
 }
 if (
-  THEME_REVEAL_TO_DARK_MS < 720 ||
-  THEME_REVEAL_TO_DARK_MS > 820 ||
-  THEME_REVEAL_TO_DARK_MS !== expectedRevealMs
+  !(THEME_REVEAL_ENTER_MS < THEME_REVEAL_SWAP_MS && THEME_REVEAL_SWAP_MS < THEME_REVEAL_EXIT_START_MS)
 ) {
   revealFailed = true;
   fail(
     'theme reveal',
-    `THEME_REVEAL_TO_DARK_MS expected ${expectedRevealMs}ms inside 720-820ms, got ${THEME_REVEAL_TO_DARK_MS}`
+    `swap must occur strictly between full cover (${THEME_REVEAL_ENTER_MS}ms) and exit (${THEME_REVEAL_EXIT_START_MS}ms), got ${THEME_REVEAL_SWAP_MS}ms`
   );
 }
 if (
-  THEME_REVEAL_LAYER_MS !== expectedLayerMs ||
-  THEME_REVEAL_BAND_DELAY_MS < 45 ||
-  THEME_REVEAL_BAND_DELAY_MS > 55 ||
-  THEME_REVEAL_BAND_DELAY_MS !== expectedBandDelayMs ||
-  THEME_REVEAL_ROOT_DELAY_MS < 90 ||
-  THEME_REVEAL_ROOT_DELAY_MS > 110 ||
-  THEME_REVEAL_ROOT_DELAY_MS !== expectedRootDelayMs
+  THEME_REVEAL_BASE_SIZE !== 512 ||
+  THEME_REVEAL_MIN_SCALE <= 0 ||
+  THEME_REVEAL_MIN_SCALE >= 0.01
 ) {
   revealFailed = true;
   fail(
     'theme reveal',
-    `expected layer ${expectedLayerMs}ms + band delay ${expectedBandDelayMs}ms (45-55) + root delay ${expectedRootDelayMs}ms (90-110), got ${THEME_REVEAL_LAYER_MS} / ${THEME_REVEAL_BAND_DELAY_MS} / ${THEME_REVEAL_ROOT_DELAY_MS}`
+    `base size (${THEME_REVEAL_BASE_SIZE}) expected 512 or min scale (${THEME_REVEAL_MIN_SCALE}) out of range`
   );
 }
 if (Math.abs(THEME_REVEAL_SAFETY_SCALE - 1.08) > 1e-9) {
   revealFailed = true;
-  fail(
-    'theme reveal',
-    `THEME_REVEAL_SAFETY_SCALE expected 1.08, got ${THEME_REVEAL_SAFETY_SCALE}`
-  );
+  fail('theme reveal', `THEME_REVEAL_SAFETY_SCALE expected 1.08, got ${THEME_REVEAL_SAFETY_SCALE}`);
 }
 if (
-  THEME_REVEAL_FRAME_COUNT !== expectedFrameCount ||
   THEME_REVEAL_VERTEX_COUNT !== 24 ||
-  THEME_REVEAL_EASING !== 'linear'
-) {
-  revealFailed = true;
-  fail(
-    'theme reveal',
-    `expected ${expectedFrameCount} frames / 24 vertices / linear easing, got ${THEME_REVEAL_FRAME_COUNT} / ${THEME_REVEAL_VERTEX_COUNT} / ${THEME_REVEAL_EASING}`
-  );
-}
-if (
+  THEME_REVEAL_LAYER_COUNT !== 3 ||
+  THEME_REVEAL_ROTATION_DEG !== 24 ||
+  THEME_REVEAL_ENTER_LAYER_MS !== 360 ||
+  THEME_REVEAL_ENTER_STAGGER_MS !== 60 ||
+  THEME_REVEAL_EXIT_LAYER_MS !== 300 ||
+  THEME_REVEAL_EXIT_STAGGER_MS !== 55 ||
+  THEME_REVEAL_EASING !== expectedEasing ||
   !Array.isArray(THEME_REVEAL_CURVE) ||
-  THEME_REVEAL_CURVE.length !== 4 ||
-  THEME_REVEAL_CURVE.some((value, index) => value !== expectedCurve[index])
+  THEME_REVEAL_CURVE.some((v, i) => v !== expectedCurve[i])
 ) {
   revealFailed = true;
-  fail(
-    'theme reveal',
-    `THEME_REVEAL_CURVE expected [${expectedCurve.join(', ')}], got ${JSON.stringify(THEME_REVEAL_CURVE)}`
-  );
+  fail('theme reveal', 'layer timing/geometry constants mismatch');
 }
 if (
-  THEME_REVEAL_BAND_COUNT !== 2 ||
-  !Array.isArray(THEME_REVEAL_BANDS) ||
-  THEME_REVEAL_BANDS.length !== 2 ||
-  THEME_REVEAL_BANDS.some(
-    (band, index) =>
-      band.id !== expectedBands[index].id ||
-      band.token !== expectedBands[index].token ||
-      band.className !== expectedBands[index].className
+  THEME_REVEAL_LAYERS.length !== 3 ||
+  THEME_REVEAL_LAYERS.some(
+    (layer, index) =>
+      layer.id !== expectedLayers[index].id ||
+      layer.token !== expectedLayers[index].token ||
+      layer.cssVar !== expectedLayers[index].cssVar ||
+      layer.zIndex !== expectedLayers[index].zIndex ||
+      layer.enterDelay !== expectedLayers[index].enterDelay ||
+      layer.exitDelay !== expectedLayers[index].exitDelay
   )
 ) {
   revealFailed = true;
-  fail(
-    'theme reveal',
-    `expected 2 bands (vt-band-1 -> --accent-surface, vt-band-2 -> --accent-2-surface), got ${JSON.stringify(THEME_REVEAL_BANDS)}`
-  );
+  fail('theme reveal', `layer stack mismatch: ${JSON.stringify(THEME_REVEAL_LAYERS)}`);
 }
+
+const staticHex = parseSvgPoints(THEME_REVEAL_POLYGON_POINTS);
+if (
+  !staticHex ||
+  staticHex.length !== 24 ||
+  staticHex.some(
+    (pt) => !Number.isFinite(pt.x) || !Number.isFinite(pt.y) || pt.x < 0 || pt.x > 100 || pt.y < 0 || pt.y > 100
+  )
+) {
+  revealFailed = true;
+  fail('theme reveal', 'THEME_REVEAL_POLYGON_POINTS must be a static 24-vertex SVG polygon inside [0, 100]');
+}
+
+const transformRe = /^translate3d\(0, 0, 0\) scale\([\d.]+\) rotate\(-?[\d.]+deg\)$/;
 
 for (const { origin, viewport } of viewports) {
   const farthest = Math.hypot(
@@ -218,167 +235,6 @@ for (const { origin, viewport } of viewports) {
     );
   }
 
-  const lightSpec = buildThemeRevealSpec(origin, viewport, 'to-light');
-  const darkSpec = buildThemeRevealSpec(origin, viewport, 'to-dark');
-
-  const expectedLightSpec = {
-    rootPseudoElement: '::view-transition-new(root)',
-    zOrder: { oldRoot: 1, band1: 2, band2: 3, newRoot: 4 },
-    layers: {
-      root: {
-        token: null,
-        pseudoElement: '::view-transition-new(root)',
-        delay: expectedRootDelayMs,
-        zIndex: 4,
-      },
-      'vt-band-1': {
-        token: '--accent-surface',
-        pseudoElement: '::view-transition-new(vt-band-1)',
-        delay: 0,
-        zIndex: 2,
-      },
-      'vt-band-2': {
-        token: '--accent-2-surface',
-        pseudoElement: '::view-transition-new(vt-band-2)',
-        delay: expectedBandDelayMs,
-        zIndex: 3,
-      },
-    },
-  };
-  const expectedDarkSpec = {
-    rootPseudoElement: '::view-transition-old(root)',
-    zOrder: { newRoot: 1, band1: 2, band2: 3, oldRoot: 4 },
-    layers: {
-      root: {
-        token: null,
-        pseudoElement: '::view-transition-old(root)',
-        delay: 0,
-        zIndex: 4,
-      },
-      'vt-band-1': {
-        token: '--accent-surface',
-        pseudoElement: '::view-transition-new(vt-band-1)',
-        delay: expectedRootDelayMs,
-        zIndex: 2,
-      },
-      'vt-band-2': {
-        token: '--accent-2-surface',
-        pseudoElement: '::view-transition-new(vt-band-2)',
-        delay: expectedBandDelayMs,
-        zIndex: 3,
-      },
-    },
-  };
-
-  const checkSpecContract = (label, spec, expected) => {
-    if (
-      spec.rootPseudoElement !== expected.rootPseudoElement ||
-      spec.duration !== expectedRevealMs ||
-      spec.layerDuration !== expectedLayerMs ||
-      spec.easing !== 'linear' ||
-      Math.abs(spec.radius - radius) > 1e-9 ||
-      !Array.isArray(spec.layers) ||
-      spec.layers.length !== 3
-    ) {
-      revealFailed = true;
-      fail(
-        'theme reveal',
-        `${label} contract must expose root ${expected.rootPseudoElement} + 2 bands over ${expectedRevealMs}ms (${expectedLayerMs}ms layers)`
-      );
-      return;
-    }
-    if (JSON.stringify(spec.zOrder) !== JSON.stringify(expected.zOrder)) {
-      revealFailed = true;
-      fail(
-        'theme reveal',
-        `${label} zOrder expected ${JSON.stringify(expected.zOrder)}, got ${JSON.stringify(spec.zOrder)}`
-      );
-    }
-    const ordered =
-      label === 'to-light'
-        ? [spec.zOrder.oldRoot, spec.zOrder.band1, spec.zOrder.band2, spec.zOrder.newRoot]
-        : [spec.zOrder.newRoot, spec.zOrder.band1, spec.zOrder.band2, spec.zOrder.oldRoot];
-    if (!(ordered[0] < ordered[1] && ordered[1] < ordered[2] && ordered[2] < ordered[3])) {
-      revealFailed = true;
-      fail('theme reveal', `${label} z-index stack must be strictly ordered, got ${ordered.join(' < ')}`);
-    }
-    for (const layer of spec.layers) {
-      const exp = expected.layers[layer.id];
-      if (
-        !exp ||
-        layer.token !== exp.token ||
-        layer.pseudoElement !== exp.pseudoElement ||
-        layer.delay !== exp.delay ||
-        layer.duration !== expectedLayerMs ||
-        layer.easing !== 'linear' ||
-        layer.zIndex !== exp.zIndex
-      ) {
-        revealFailed = true;
-        fail(
-          'theme reveal',
-          `${label} layer ${layer.id} mismatch: expected ${JSON.stringify(exp)} at ${expectedLayerMs}ms linear, got token=${layer.token} pseudo=${layer.pseudoElement} delay=${layer.delay} z=${layer.zIndex}`
-        );
-      }
-    }
-    const effectiveTotal = Math.max(
-      ...spec.layers.map((layer) => layer.delay + layer.duration)
-    );
-    if (effectiveTotal !== spec.duration || effectiveTotal !== expectedRevealMs) {
-      revealFailed = true;
-      fail(
-        'theme reveal',
-        `${label} effective total expected ${expectedRevealMs}ms, got ${effectiveTotal}ms (spec ${spec.duration}ms)`
-      );
-    }
-  };
-
-  checkSpecContract('to-light', lightSpec, expectedLightSpec);
-  checkSpecContract('to-dark', darkSpec, expectedDarkSpec);
-
-  for (const [label, spec] of [
-    ['to-light', lightSpec],
-    ['to-dark', darkSpec],
-  ]) {
-    for (const layer of spec.layers) {
-      if (layer.clipPath.length !== expectedFrameCount) {
-        revealFailed = true;
-        fail(
-          'theme reveal',
-          `${label} ${layer.id} expected ${expectedFrameCount} keyframes, got ${layer.clipPath.length}`
-        );
-        continue;
-      }
-      layer.clipPath.forEach((frame, frameIndex) => {
-        const polygon = parsePolygon(frame);
-        if (!polygon || polygon.length !== 24) {
-          revealFailed = true;
-          fail(
-            'theme reveal',
-            `${label} ${layer.id} frame ${frameIndex} is not a 24-vertex polygon(...)`
-          );
-          return;
-        }
-        if (
-          polygon.some(
-            (point) => !Number.isFinite(point.x) || !Number.isFinite(point.y)
-          )
-        ) {
-          revealFailed = true;
-          fail(
-            'theme reveal',
-            `${label} ${layer.id} frame ${frameIndex} has non-finite vertices`
-          );
-        }
-      });
-      if (layer.clipPath !== spec.layers[0].clipPath && JSON.stringify(layer.clipPath) !== JSON.stringify(spec.layers[0].clipPath)) {
-        revealFailed = true;
-        fail('theme reveal', `${label} ${layer.id} must share the same liquid hexagon track`);
-      }
-    }
-  }
-
-  const lastFrame = expectedFrameCount - 1;
-  const midFrame = Math.floor(lastFrame / 2);
   const corners = [
     [0, 0],
     [viewport.width, 0],
@@ -386,97 +242,71 @@ for (const { origin, viewport } of viewports) {
     [viewport.width, viewport.height],
   ];
 
-  const checkFullCover = (label, polygon) => {
-    const apothem = minPolygonEdgeDistance(origin, polygon);
+  for (const direction of ['to-light', 'to-dark']) {
+    const spec = buildThemeRevealSpec(origin, viewport, direction);
+    const expectedSign = direction === 'to-light' ? 1 : -1;
+    const expectedScale = (radius * 2) / THEME_REVEAL_BASE_SIZE;
+
+    if (
+      spec.duration !== THEME_REVEAL_TOTAL_MS ||
+      spec.easing !== expectedEasing ||
+      spec.polygonPoints !== THEME_REVEAL_POLYGON_POINTS ||
+      Math.abs(spec.targetScale - expectedScale) > 1e-9 ||
+      spec.enterRotationDeg !== expectedSign * 24 ||
+      spec.exitRotationDeg !== expectedSign * 48 ||
+      spec.layers.length !== 3
+    ) {
+      revealFailed = true;
+      fail('theme reveal', `${direction} spec contract mismatch at ${viewport.width}x${viewport.height}`);
+      continue;
+    }
+
+    const enterMax = Math.max(...spec.layers.map((l) => l.enter.delay + l.enter.duration));
+    const exitMax =
+      spec.exitStartMs + Math.max(...spec.layers.map((l) => l.exit.delay + l.exit.duration));
+    if (enterMax !== THEME_REVEAL_ENTER_MS || exitMax !== spec.duration) {
+      revealFailed = true;
+      fail('theme reveal', `${direction} phase timings mismatch: enterMax=${enterMax} exitMax=${exitMax}`);
+    }
+
+    for (const layer of spec.layers) {
+      if (
+        !transformRe.test(layer.enter.fromTransform) ||
+        !transformRe.test(layer.enter.toTransform) ||
+        !transformRe.test(layer.exit.fromTransform) ||
+        !transformRe.test(layer.exit.toTransform) ||
+        layer.enter.toTransform !== layer.exit.fromTransform
+      ) {
+        revealFailed = true;
+        fail('theme reveal', `${direction} ${layer.id} transforms must be continuous GPU translate3d+scale+rotate`);
+      }
+    }
+
+    const coveredPoly = projectHexagonPolygon(
+      origin,
+      (spec.baseSize / 2) * spec.targetScale,
+      expectedSign * THEME_REVEAL_ROTATION_RAD
+    );
+    const apothem = minPolygonEdgeDistance(origin, coveredPoly);
     const expectedApothem = farthest * 1.08;
     if (Math.abs(apothem - expectedApothem) > 0.12) {
       revealFailed = true;
       fail(
         'theme reveal',
-        `${label} apothem ${apothem.toFixed(3)} does not match farthest*1.08 ${expectedApothem.toFixed(3)}`
+        `${direction} apothem ${apothem.toFixed(3)} does not match farthest*1.08 ${expectedApothem.toFixed(3)}`
       );
     }
     for (const [cx, cy] of corners) {
       const corner = { x: cx, y: cy };
-      const inside = pointInPolygon(corner, polygon);
-      const margin = minPolygonEdgeDistance(corner, polygon);
+      const inside = pointInPolygon(corner, coveredPoly);
+      const margin = minPolygonEdgeDistance(corner, coveredPoly);
       if (!inside || !(margin > 0.05 * farthest)) {
         revealFailed = true;
         fail(
           'theme reveal',
-          `${label} fails to enclose corner (${cx}, ${cy}) with positive margin (margin ${margin.toFixed(2)}px)`
+          `${direction} fails to enclose corner (${cx}, ${cy}) at ${viewport.width}x${viewport.height} (margin ${margin.toFixed(2)}px)`
         );
       }
-    }
-  };
-
-  for (const [label, spec] of [
-    ['to-light', lightSpec],
-    ['to-dark', darkSpec],
-  ]) {
-    for (const layer of spec.layers) {
-      if (layer.clipPath.length !== expectedFrameCount) continue;
-      const first = parsePolygon(layer.clipPath[0]);
-      const last = parsePolygon(layer.clipPath[lastFrame]);
-      const mid = parsePolygon(layer.clipPath[midFrame]);
-      if (!first || !last || !mid) {
-        revealFailed = true;
-        fail('theme reveal', `${label} ${layer.id} boundary polygon frames are unparsable`);
-        continue;
-      }
-      if (label === 'to-light') {
-        if (!allAtOrigin(first, origin)) {
-          revealFailed = true;
-          fail('theme reveal', `to-light ${layer.id} must start from a zero-radius droplet at origin`);
-        }
-        checkFullCover(`to-light ${layer.id} final frame`, last);
-      } else {
-        checkFullCover(`to-dark ${layer.id} initial frame`, first);
-        if (!allAtOrigin(last, origin)) {
-          revealFailed = true;
-          fail('theme reveal', `to-dark ${layer.id} must end at a zero-radius droplet at origin`);
-        }
-      }
-      if (layer.clipPath[midFrame] === layer.clipPath[lastFrame]) {
-        revealFailed = true;
-        fail('theme reveal', `${label} ${layer.id} mid-flight liquid frame must differ from final frame`);
-      }
-    }
-  }
-
-  // Directional twist: to-light final frame is +24deg rotated vs to-dark initial frame.
-  const lightRoot = lightSpec.layers.find((layer) => layer.id === 'root');
-  const darkRoot = darkSpec.layers.find((layer) => layer.id === 'root');
-  const lightLast = lightRoot ? parsePolygon(lightRoot.clipPath[lastFrame]) : null;
-  const darkFirst = darkRoot ? parsePolygon(darkRoot.clipPath[0]) : null;
-  if (!lightLast || !darkFirst) {
-    revealFailed = true;
-    fail('theme reveal', 'could not parse root boundary polygon frames');
-    continue;
-  }
-  const cos = Math.cos(-THEME_REVEAL_ROTATION_RAD);
-  const sin = Math.sin(-THEME_REVEAL_ROTATION_RAD);
-  if (lightLast.length !== darkFirst.length) {
-    revealFailed = true;
-    fail('theme reveal', 'light/dark frame vertex counts differ');
-  } else {
-    let maxDelta = 0;
-    for (let index = 0; index < lightLast.length; index += 1) {
-      const lx = lightLast[index].x - origin.x;
-      const ly = lightLast[index].y - origin.y;
-      const unrotatedX = origin.x + lx * cos - ly * sin;
-      const unrotatedY = origin.y + lx * sin + ly * cos;
-      maxDelta = Math.max(
-        maxDelta,
-        Math.hypot(unrotatedX - darkFirst[index].x, unrotatedY - darkFirst[index].y)
-      );
-    }
-    if (maxDelta > 0.05) {
-      revealFailed = true;
-      fail(
-        'theme reveal',
-        `directional +24deg twist mismatch maxDelta=${maxDelta.toFixed(4)}px`
-      );
     }
   }
 }
@@ -538,7 +368,7 @@ if (
 if (!revealFailed) {
   ok(
     'theme reveal',
-    `two-way 3-layer liquid hexagon (to-light ${THEME_REVEAL_TO_LIGHT_MS}ms: old z1 -> band1 --accent-surface z2 0ms -> band2 --accent-2-surface z3 ${THEME_REVEAL_BAND_DELAY_MS}ms -> new-root z4 ${THEME_REVEAL_ROOT_DELAY_MS}ms 0->R; to-dark ${THEME_REVEAL_TO_DARK_MS}ms: new z1 -> band1 z2 ${THEME_REVEAL_ROOT_DELAY_MS}ms -> band2 z3 ${THEME_REVEAL_BAND_DELAY_MS}ms -> old-root z4 0ms R->0; ${THEME_REVEAL_LAYER_MS}ms layers, S-curve cubic-bezier(${THEME_REVEAL_CURVE.join(', ')}), ${THEME_REVEAL_FRAME_COUNT} keyframes x 24-vertex polygon, apothem radius = (farthest / cos30) * 1.08, 4-corner enclosure, +/-24deg twist + shared lock/rAF pause pub/sub)`
+    `GPU compositor 3-layer inline-SVG liquid hexagon (${THEME_REVEAL_TOTAL_MS}ms: enter ${THEME_REVEAL_ENTER_MS}ms [0/60/120ms] -> silent swap ${THEME_REVEAL_SWAP_MS}ms -> exit ${THEME_REVEAL_EXIT_START_MS}-${THEME_REVEAL_TOTAL_MS}ms [0/55/110ms]; 512px vector base, 0 clip-path, ${THEME_REVEAL_EASING}, 4-corner cover up to 2560x1440, +/-24deg twist + shared lock/rAF pause)`
   );
 }
 
@@ -712,7 +542,7 @@ if (CREW_DEFAULT_ON !== true) {
   ok('crew default', 'CREW_DEFAULT_ON === true');
 }
 
-/* ---------- 6. Theme transition CSS + named bands + rAF pause coverage ---------- */
+/* ---------- 6. GPU SVG Hexa CSS + non-universal guard + rAF pause coverage ---------- */
 const baseCss = readFileSync(join(root, 'src/styles/base.css'), 'utf8');
 const tokensCss = readFileSync(join(root, 'src/styles/tokens.css'), 'utf8');
 const curtainCss = readFileSync(join(root, 'src/styles/curtain.css'), 'utf8');
@@ -721,111 +551,70 @@ const transitionLockSource = readFileSync(join(root, 'src/motion/transitionLock.
 const appSource = readFileSync(join(root, 'src/App.tsx'), 'utf8');
 const baseNoSpace = baseCss.replace(/\s+/g, ' ');
 const tokensNoSpace = tokensCss.replace(/\s+/g, ' ');
-const bandRuleBlocks = (
-  baseCss.match(/[^{}]*\.theme-band[^{}]*\{[^}]*\}/g) ?? []
+const hexaRuleBlocks = (
+  baseCss.match(/[^{}]*\.theme-hexa[^{}]*\{[^}]*\}/g) ?? []
 ).join('\n');
-const declaredTransitionNames = Array.from(
-  baseCss.matchAll(/view-transition-name:\s*([^;]+);/g),
-  (match) => match[1].trim()
-);
+
 const themeCssChecks = [
   [
-    '::view-transition-old(root), ::view-transition-new(root) reset',
-    /::view-transition-old\(root\),\s*::view-transition-new\(root\)\s*\{[^}]*animation:\s*none;[^}]*mix-blend-mode:\s*normal;/s.test(
+    '.theme-hexa overlay fixed/inset/z2990/contain/isolate',
+    /\.theme-hexa\s*\{[^}]*position:\s*fixed;[^}]*inset:\s*0;[^}]*z-index:\s*2990;[^}]*pointer-events:\s*none;[^}]*contain:\s*strict;[^}]*isolation:\s*isolate;/s.test(
       baseCss
     ),
   ],
   [
-    'named band pseudo reset (animation none, normal blend)',
-    /::view-transition-old\(vt-band-1\),\s*::view-transition-new\(vt-band-1\),\s*::view-transition-old\(vt-band-2\),\s*::view-transition-new\(vt-band-2\)\s*\{[^}]*animation:\s*none;[^}]*mix-blend-mode:\s*normal;/s.test(
+    '.theme-hexa__layer GPU promotion (will-change: transform)',
+    /\.theme-hexa__layer\s*\{[^}]*transform-origin:\s*50% 50%;[^}]*will-change:\s*transform;/s.test(
       baseCss
     ),
   ],
   [
-    'root group/image-pair flattened for interleaved z-index',
-    /::view-transition-group\(root\),\s*::view-transition-image-pair\(root\)\s*\{[^}]*display:\s*contents;/s.test(
-      baseCss
-    ),
-  ],
-  ['old root z-index 1', /::view-transition-old\(root\)\s*\{[^}]*z-index:\s*1;/s.test(baseCss)],
-  ['new root z-index 4', /::view-transition-new\(root\)\s*\{[^}]*z-index:\s*4;/s.test(baseCss)],
-  [
-    'band1 group z-index 2',
-    /::view-transition-group\(vt-band-1\)\s*\{[^}]*z-index:\s*2;/s.test(baseCss),
-  ],
-  [
-    'band2 group z-index 3',
-    /::view-transition-group\(vt-band-2\)\s*\{[^}]*z-index:\s*3;/s.test(baseCss),
-  ],
-  [
-    'to-dark new root z-index 1',
-    /html\[data-vt-dir=['"]to-dark['"]\]::view-transition-new\(root\)\s*\{[^}]*z-index:\s*1;/s.test(
+    'back layer uses --accent-surface token via currentColor',
+    /\.theme-hexa__layer--back\s*\{[^}]*z-index:\s*1;[^}]*color:\s*var\(--hexa-back,\s*var\(--accent-surface\)\);/s.test(
       baseCss
     ),
   ],
   [
-    'to-dark old root z-index 4',
-    /html\[data-vt-dir=['"]to-dark['"]\]::view-transition-old\(root\)\s*\{[^}]*z-index:\s*4;/s.test(
+    'mid layer uses --accent-2-surface token via currentColor',
+    /\.theme-hexa__layer--mid\s*\{[^}]*z-index:\s*2;[^}]*color:\s*var\(--hexa-mid,\s*var\(--accent-2-surface\)\);/s.test(
       baseCss
     ),
   ],
   [
-    'band base rules fixed inset 0 pointer-events none',
-    /\.theme-band\s*\{[^}]*position:\s*fixed;[^}]*inset:\s*0;[^}]*pointer-events:\s*none;/s.test(
+    'front layer uses --bg-ink token via currentColor',
+    /\.theme-hexa__layer--front\s*\{[^}]*z-index:\s*3;[^}]*color:\s*var\(--hexa-front,\s*var\(--bg-ink\)\);/s.test(
       baseCss
     ),
   ],
   [
-    'band1 uses --accent-surface token',
-    /\.theme-band--accent\s*\{[^}]*background-color:\s*var\(--accent-surface\);/s.test(
-      baseCss
-    ),
+    'zero legacy ::view-transition rules left in base.css',
+    !/::view-transition/.test(baseCss),
   ],
   [
-    'band2 uses --accent-2-surface token',
-    /\.theme-band--accent-2\s*\{[^}]*background-color:\s*var\(--accent-2-surface\);/s.test(
-      baseCss
-    ),
+    'hexa CSS has zero hardcoded colors, clip-path, shadows, or backdrop-filter',
+    hexaRuleBlocks.length > 0 &&
+      !/#[0-9a-fA-F]{3,8}\b/.test(hexaRuleBlocks) &&
+      !/\b(?:rgb|rgba|hsl|hsla|oklch|color-mix)\s*\(/.test(hexaRuleBlocks) &&
+      !/clip-path|box-shadow|text-shadow|backdrop-filter|\bfilter\s*:|content\s*:/.test(hexaRuleBlocks),
   ],
   [
-    'band1 view-transition-name scoped to active transition',
-    /html\[data-vt-dir\]\s+\.theme-band--accent\s*\{[^}]*view-transition-name:\s*vt-band-1;/s.test(
-      baseCss
-    ),
+    'hexa tokens mirror curtain.css back/mid/front surfaces',
+    /\.page-curtain__layer--back\s*\{[^}]*background:\s*var\(--accent-surface\);/s.test(curtainCss) &&
+      /\.page-curtain__layer--mid\s*\{[^}]*background:\s*var\(--accent-2-surface\);/s.test(curtainCss) &&
+      /\.page-curtain__layer--front\s*\{[^}]*background-color:\s*var\(--bg-ink\);/s.test(curtainCss),
   ],
   [
-    'band2 view-transition-name scoped to active transition',
-    /html\[data-vt-dir\]\s+\.theme-band--accent-2\s*\{[^}]*view-transition-name:\s*vt-band-2;/s.test(
-      baseCss
-    ),
+    'non-universal html[data-vt-dir] transition guard in tokens.css (no universal * recalc)',
+    /html\[data-vt-dir\]\s*\{\s*transition:\s*none\s*!important;\s*\}/.test(tokensNoSpace) &&
+      !/html\[data-vt-dir\]\s+\*/.test(tokensCss),
   ],
   [
-    'only two named transition layers declared',
-    JSON.stringify(declaredTransitionNames) === JSON.stringify(['vt-band-1', 'vt-band-2']),
+    'ambient CSS animations paused during html[data-vt-dir]',
+    /html\[data-vt-dir\]\s+\.vh-crew__live[\s\S]*?animation-play-state:\s*paused;/.test(baseCss),
   ],
   [
-    'band CSS has zero hardcoded colors, text, shadows, backdrop-filter',
-    bandRuleBlocks.length > 0 &&
-      !/#[0-9a-fA-F]{3,8}\b/.test(bandRuleBlocks) &&
-      !/\b(?:rgb|rgba|hsl|hsla|oklch|color-mix)\s*\(/.test(bandRuleBlocks) &&
-      !/box-shadow|text-shadow|backdrop-filter|\bfilter\s*:|content\s*:/.test(bandRuleBlocks),
-  ],
-  [
-    'band tokens mirror curtain.css back/mid surfaces',
-    /\.page-curtain__layer--back\s*\{[^}]*background:\s*var\(--accent-surface\);/s.test(
-      curtainCss
-    ) &&
-      /\.page-curtain__layer--mid\s*\{[^}]*background:\s*var\(--accent-2-surface\);/s.test(
-        curtainCss
-      ),
-  ],
-  [
-    'snapshot transition guard html[data-vt-dir]',
-    /html\[data-vt-dir\][^{]*\{\s*transition:\s*none\s*!important;\s*\}/.test(tokensNoSpace),
-  ],
-  [
-    'reduced-motion transition-duration guard',
-    /@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{[\s\S]*?transition-duration:\s*0\.001ms !important;/.test(
+    'reduced-motion hides .theme-hexa and resets transition-duration',
+    /@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{[\s\S]*?\.theme-hexa\s*\{\s*display:\s*none;\s*\}[\s\S]*?transition-duration:\s*0\.001ms !important;/.test(
       baseNoSpace
     ),
   ],
@@ -834,13 +623,13 @@ const themeCssChecks = [
     !/^\s*import\b/m.test(transitionLockSource),
   ],
   [
-    'themeReveal mounts aria-hidden bands and removes them on cleanup',
-    /mountBands\s*\(/.test(themeRevealSource) &&
-      /THEME_REVEAL_BANDS/.test(themeRevealSource) &&
+    'themeReveal is 100% GPU inline-SVG transform (0 startViewTransition, 0 clipPath, 0 hardcoded hex)',
+    !/startViewTransition/.test(themeRevealSource) &&
+      !/clipPath/.test(themeRevealSource) &&
+      /createElementNS\(SVG_NS,\s*'svg'\)/.test(themeRevealSource) &&
+      /createElementNS\(SVG_NS,\s*'polygon'\)/.test(themeRevealSource) &&
       /aria-hidden/.test(themeRevealSource) &&
-      /band\.remove\(\)/.test(themeRevealSource) &&
-      /\.theme-band/.test(themeRevealSource) &&
-      /skipActive\(\)/.test(themeRevealSource) &&
+      /\.theme-hexa/.test(themeRevealSource) &&
       !/#[0-9a-fA-F]{3,8}\b/.test(themeRevealSource),
   ],
   [
@@ -860,7 +649,7 @@ for (const [label, passed] of themeCssChecks) {
 if (!themeCssFailed) {
   ok(
     'theme transition css',
-    'two-way z-stacked root + vt-band-1/vt-band-2 named layers, token-only band CSS, snapshot guard, curtain retry cleanup, and reduced-motion reset present'
+    'GPU inline-SVG .theme-hexa 3-layer stack, 0 startViewTransition/clipPath, non-universal html[data-vt-dir] guard, token parity with PageCurtain, ambient pause, curtain retry cleanup, and reduced-motion reset present'
   );
 }
 

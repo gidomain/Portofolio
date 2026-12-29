@@ -239,13 +239,9 @@
   }
 }
 
-/* Snapshot guard: written inside the View Transition callback together with
-   the new theme, so tokens snap and descendant transitions never start before
-   the new snapshot is captured. */
-html[data-vt-dir],
-html[data-vt-dir] *,
-html[data-vt-dir] *::before,
-html[data-vt-dir] *::after {
+/* Transition guard: suppresses @property color token interpolation on html
+   during the hidden theme swap without forcing universal DOM style recalc. */
+html[data-vt-dir] {
   transition: none !important;
 }
 

@@ -4,33 +4,41 @@ import {
   subscribeTransition,
 } from './transitionLock.ts';
 
-export const THEME_REVEAL_LAYER_MS = 640;
-export const THEME_REVEAL_BAND_DELAY_MS = 50;
-export const THEME_REVEAL_ROOT_DELAY_MS = 100;
-export const THEME_REVEAL_TO_LIGHT_MS =
-  THEME_REVEAL_LAYER_MS + THEME_REVEAL_ROOT_DELAY_MS;
-export const THEME_REVEAL_TO_DARK_MS =
-  THEME_REVEAL_LAYER_MS + THEME_REVEAL_ROOT_DELAY_MS;
+export const THEME_REVEAL_BASE_SIZE = 512;
+export const THEME_REVEAL_ENTER_LAYER_MS = 360;
+export const THEME_REVEAL_ENTER_STAGGER_MS = 60;
+export const THEME_REVEAL_ENTER_MS =
+  THEME_REVEAL_ENTER_LAYER_MS + THEME_REVEAL_ENTER_STAGGER_MS * 2;
+export const THEME_REVEAL_SWAP_MS = 490;
+export const THEME_REVEAL_EXIT_START_MS = 510;
+export const THEME_REVEAL_EXIT_LAYER_MS = 300;
+export const THEME_REVEAL_EXIT_STAGGER_MS = 55;
+export const THEME_REVEAL_TOTAL_MS =
+  THEME_REVEAL_EXIT_START_MS +
+  THEME_REVEAL_EXIT_LAYER_MS +
+  THEME_REVEAL_EXIT_STAGGER_MS * 2;
+export const THEME_REVEAL_TO_LIGHT_MS = THEME_REVEAL_TOTAL_MS;
+export const THEME_REVEAL_TO_DARK_MS = THEME_REVEAL_TOTAL_MS;
 export const THEME_REVEAL_SAFETY_SCALE = 1.08;
-export const THEME_REVEAL_EASING = 'linear';
-export const THEME_REVEAL_FRAME_COUNT = 43;
-export const THEME_REVEAL_VERTEX_COUNT = 24;
-export const THEME_REVEAL_ROTATION_RAD = Math.PI / 7.5;
 export const THEME_REVEAL_CURVE = [0.76, 0, 0.24, 1] as const;
-export const THEME_REVEAL_BAND_COUNT = 2;
+export const THEME_REVEAL_EASING = 'cubic-bezier(0.76, 0, 0.24, 1)';
+export const THEME_REVEAL_VERTEX_COUNT = 24;
+export const THEME_REVEAL_ROTATION_DEG = 24;
+export const THEME_REVEAL_ROTATION_RAD =
+  (THEME_REVEAL_ROTATION_DEG * Math.PI) / 180;
+export const THEME_REVEAL_LAYER_COUNT = 3;
+export const THEME_REVEAL_MIN_SCALE = 0.0001;
 
+const SVG_NS = 'http://www.w3.org/2000/svg';
 const HEX_APOTHEM_FACTOR = Math.cos(Math.PI / 6);
 const CORNER_ROUNDING = 0.16;
 
 export type ThemeRevealDirection = 'to-light' | 'to-dark';
-export type ThemeRevealBandId = 'vt-band-1' | 'vt-band-2';
-export type ThemeRevealBandToken = '--accent-surface' | '--accent-2-surface';
-export type ThemeRevealRootPseudo =
-  | '::view-transition-new(root)'
-  | '::view-transition-old(root)';
-export type ThemeRevealPseudoElement =
-  | ThemeRevealRootPseudo
-  | `::view-transition-new(${ThemeRevealBandId})`;
+export type ThemeRevealLayerId = 'hexa-back' | 'hexa-mid' | 'hexa-front';
+export type ThemeRevealLayerToken =
+  | '--accent-surface'
+  | '--accent-2-surface'
+  | '--bg-ink';
 
 export interface ThemeRevealOrigin {
   x: number;
@@ -42,52 +50,96 @@ export interface ThemeRevealViewport {
   height: number;
 }
 
-export interface ThemeRevealBandDefinition {
-  id: ThemeRevealBandId;
-  token: ThemeRevealBandToken;
-  className: string;
+export interface Point {
+  x: number;
+  y: number;
 }
 
-/** Solid-color bands mirror PageCurtain's back (accent) and mid (accent-2). */
-export const THEME_REVEAL_BANDS: readonly ThemeRevealBandDefinition[] = [
+export interface ThemeRevealLayerDefinition {
+  id: ThemeRevealLayerId;
+  token: ThemeRevealLayerToken;
+  cssVar: '--hexa-back' | '--hexa-mid' | '--hexa-front';
+  className: string;
+  zIndex: number;
+  enterDuration: number;
+  enterDelay: number;
+  exitDuration: number;
+  exitDelay: number;
+}
+
+/**
+ * Three compositor-only SVG hexagon layers mirroring PageCurtain's exact token stack:
+ * back (--accent-surface) -> mid (--accent-2-surface) -> front (--bg-ink).
+ * Equal per-layer durations keep the two colored bands wide and distinct on
+ * both Enter and Exit without catching up mid-flight.
+ */
+export const THEME_REVEAL_LAYERS: readonly ThemeRevealLayerDefinition[] = [
   {
-    id: 'vt-band-1',
+    id: 'hexa-back',
     token: '--accent-surface',
-    className: 'theme-band theme-band--accent',
+    cssVar: '--hexa-back',
+    className: 'theme-hexa__layer theme-hexa__layer--back',
+    zIndex: 1,
+    enterDuration: THEME_REVEAL_ENTER_LAYER_MS,
+    enterDelay: 0,
+    exitDuration: THEME_REVEAL_EXIT_LAYER_MS,
+    exitDelay: THEME_REVEAL_EXIT_STAGGER_MS * 2,
   },
   {
-    id: 'vt-band-2',
+    id: 'hexa-mid',
     token: '--accent-2-surface',
-    className: 'theme-band theme-band--accent-2',
+    cssVar: '--hexa-mid',
+    className: 'theme-hexa__layer theme-hexa__layer--mid',
+    zIndex: 2,
+    enterDuration: THEME_REVEAL_ENTER_LAYER_MS,
+    enterDelay: THEME_REVEAL_ENTER_STAGGER_MS,
+    exitDuration: THEME_REVEAL_EXIT_LAYER_MS,
+    exitDelay: THEME_REVEAL_EXIT_STAGGER_MS,
+  },
+  {
+    id: 'hexa-front',
+    token: '--bg-ink',
+    cssVar: '--hexa-front',
+    className: 'theme-hexa__layer theme-hexa__layer--front',
+    zIndex: 3,
+    enterDuration: THEME_REVEAL_ENTER_LAYER_MS,
+    enterDelay: THEME_REVEAL_ENTER_STAGGER_MS * 2,
+    exitDuration: THEME_REVEAL_EXIT_LAYER_MS,
+    exitDelay: 0,
   },
 ];
 
-export interface ThemeRevealLayerSpec {
-  id: 'root' | ThemeRevealBandId;
-  token: ThemeRevealBandToken | null;
-  pseudoElement: ThemeRevealPseudoElement;
+export interface ThemeRevealPhaseTrack {
+  fromTransform: string;
+  toTransform: string;
   duration: number;
   delay: number;
   easing: string;
-  zIndex: number;
-  clipPath: string[];
 }
 
-export interface ThemeRevealZOrder {
-  oldRoot: number;
-  band1: number;
-  band2: number;
-  newRoot: number;
+export interface ThemeRevealLayerSpec {
+  id: ThemeRevealLayerId;
+  token: ThemeRevealLayerToken;
+  cssVar: '--hexa-back' | '--hexa-mid' | '--hexa-front';
+  className: string;
+  zIndex: number;
+  enter: ThemeRevealPhaseTrack;
+  exit: ThemeRevealPhaseTrack;
 }
 
 export interface ThemeRevealSpec {
   direction: ThemeRevealDirection;
   duration: number;
-  layerDuration: number;
+  enterMs: number;
+  swapMs: number;
+  exitStartMs: number;
   easing: string;
+  baseSize: number;
   radius: number;
-  rootPseudoElement: ThemeRevealRootPseudo;
-  zOrder: ThemeRevealZOrder;
+  targetScale: number;
+  enterRotationDeg: number;
+  exitRotationDeg: number;
+  polygonPoints: string;
   layers: ThemeRevealLayerSpec[];
 }
 
@@ -95,9 +147,8 @@ export const isThemeTransitionActive = isTransitionActive;
 export const subscribeThemeTransition = subscribeTransition;
 
 /**
- * Farthest corner distance divided by the hexagon apothem factor
- * (cos 30deg), with an 8% apothem safety margin, so even a regular
- * hexagon with a rotated profile encloses all 4 viewport corners.
+ * Farthest corner distance divided by the hexagon apothem factor (cos 30deg),
+ * with an 8% safety margin so a rotated rounded hexagon encloses all 4 corners.
  */
 export function revealRadius(
   origin: ThemeRevealOrigin,
@@ -110,58 +161,24 @@ export function revealRadius(
   return (farthest / HEX_APOTHEM_FACTOR) * THEME_REVEAL_SAFETY_SCALE;
 }
 
-function sampleCubicBezier(
-  progress: number,
-  curve: readonly [number, number, number, number]
-): number {
-  if (progress <= 0) return 0;
-  if (progress >= 1) return 1;
-  const [x1, y1, x2, y2] = curve;
-  const xAt = (t: number): number =>
-    3 * (1 - t) * (1 - t) * t * x1 +
-    3 * (1 - t) * t * t * x2 +
-    t * t * t;
-  const yAt = (t: number): number =>
-    3 * (1 - t) * (1 - t) * t * y1 +
-    3 * (1 - t) * t * t * y2 +
-    t * t * t;
-  let low = 0;
-  let high = 1;
-  let t = progress;
-  for (let index = 0; index < 24; index += 1) {
-    t = (low + high) / 2;
-    if (xAt(t) < progress) low = t;
-    else high = t;
-  }
-  return yAt((low + high) / 2);
-}
-
-interface Point {
-  x: number;
-  y: number;
-}
-
 function rotatePoint(radius: number, angle: number): Point {
   return { x: Math.cos(angle) * radius, y: Math.sin(angle) * radius };
 }
 
 /**
- * 24-vertex rounded liquid hexagon (6 sides x 4 corner-blend samples).
- * Each hexagonal corner is rounded with a quadratic Bezier whose ends
- * sit on the adjacent hexagon edges, preserving the exact hexagon apothem
- * while softening the droplet vertex.
+ * 24-vertex rounded liquid hexagon (6 sides x 4 quadratic Bezier samples).
+ * Rendered once as a lightweight vector <polygon>; animated strictly via GPU transform.
  */
-function buildLiquidHexagonPoints(
+export function projectHexagonPolygon(
   origin: ThemeRevealOrigin,
   cornerRadius: number,
-  rotation: number,
-  wobbleProgress: number
+  rotationRad: number
 ): Point[] {
   const points: Point[] = [];
   const corners: Point[] = [];
   for (let index = 0; index < 6; index += 1) {
     corners.push(
-      rotatePoint(cornerRadius, rotation + (index * Math.PI) / 3)
+      rotatePoint(cornerRadius, rotationRad + (index * Math.PI) / 3)
     );
   }
 
@@ -185,81 +202,28 @@ function buildLiquidHexagonPoints(
         inv * inv * start.x + 2 * inv * u * corner.x + u * u * end.x;
       const by =
         inv * inv * start.y + 2 * inv * u * corner.y + u * u * end.y;
-
-      let wobble = 0;
-      if (wobbleProgress > 0 && wobbleProgress < 1) {
-        const envelope = Math.sin(Math.PI * wobbleProgress);
-        const amount =
-          cornerRadius * 0.05 * wobbleProgress * envelope;
-        const angle = Math.atan2(by, bx);
-        wobble =
-          Math.sin(angle * 3 + wobbleProgress * Math.PI * 2.5) * amount +
-          Math.sin(angle * 6 - wobbleProgress * Math.PI * 1.5) *
-            (amount * 0.35);
-      }
-
-      const length = Math.hypot(bx, by);
-      const scale = length > 0 ? (length + wobble) / length : 0;
-      points.push({
-        x: origin.x + bx * scale,
-        y: origin.y + by * scale,
-      });
+      points.push({ x: origin.x + bx, y: origin.y + by });
     }
   }
   return points;
 }
 
-function toPolygonClipPath(points: Point[]): string {
-  return `polygon(${points
-    .map((point) => `${point.x.toFixed(2)}px ${point.y.toFixed(2)}px`)
-    .join(', ')})`;
+function buildStaticSvgPolygonPoints(): string {
+  const points = projectHexagonPolygon({ x: 50, y: 50 }, 50, 0);
+  return points
+    .map((point) => `${point.x.toFixed(3)},${point.y.toFixed(3)}`)
+    .join(' ');
+}
+
+export const THEME_REVEAL_POLYGON_POINTS = buildStaticSvgPolygonPoints();
+
+function formatTransform(scale: number, rotationDeg: number): string {
+  return `translate3d(0, 0, 0) scale(${scale.toFixed(4)}) rotate(${rotationDeg.toFixed(2)}deg)`;
 }
 
 /**
- * Builds the liquid hexagon droplet clip-path track with the shared
- * PageCurtain S-curve baked into uniform keyframes.
- * - to-light: clean zero-radius droplet splashes outward to full cover.
- * - to-dark: clean full-cover droplet pulls inward back to zero radius.
- * Organic harmonic ripple is zero at progress 0 and 1, peaking mid-flight,
- * and the profile twists +24deg (to-light) / -24deg (to-dark).
- */
-export function buildThemeRevealFrames(
-  origin: ThemeRevealOrigin,
-  viewport: ThemeRevealViewport,
-  direction: ThemeRevealDirection
-): string[] {
-  const maxRadius = revealRadius(origin, viewport);
-  const frames: string[] = [];
-
-  for (let index = 0; index < THEME_REVEAL_FRAME_COUNT; index += 1) {
-    const timeProgress = index / (THEME_REVEAL_FRAME_COUNT - 1);
-    const eased = sampleCubicBezier(timeProgress, THEME_REVEAL_CURVE);
-    const spatialProgress =
-      direction === 'to-light' ? eased : 1 - eased;
-    const cornerRadius = maxRadius * spatialProgress;
-    const rotation =
-      (direction === 'to-light' ? 1 : -1) *
-      THEME_REVEAL_ROTATION_RAD *
-      timeProgress;
-    const points = buildLiquidHexagonPoints(
-      origin,
-      cornerRadius,
-      rotation,
-      timeProgress
-    );
-    frames.push(toPolygonClipPath(points));
-  }
-
-  return frames;
-}
-
-/**
- * Directional GPU clip-path choreography with two staggered accent bands:
- * - to-light: old root z1 -> band1 z2 (0ms) -> band2 z3 (50ms) ->
- *   new root z4 (100ms), all hexagon droplets expanding outward (0 -> R).
- * - to-dark: new root z1 -> band1 z2 (100ms, shrinks last) ->
- *   band2 z3 (50ms) -> old root z4 (0ms, shrinks first), all contracting
- *   inward (R -> 0).
+ * Builds the 2-beat GPU compositor spec (Enter cover -> silent theme swap ->
+ * Exit reveal) using the exact PageCurtain S-curve cubic-bezier(0.76, 0, 0.24, 1).
  */
 export function buildThemeRevealSpec(
   origin: ThemeRevealOrigin,
@@ -267,69 +231,53 @@ export function buildThemeRevealSpec(
   direction: ThemeRevealDirection
 ): ThemeRevealSpec {
   const radius = revealRadius(origin, viewport);
-  const clipPath = buildThemeRevealFrames(origin, viewport, direction);
-  const toLight = direction === 'to-light';
-  const rootPseudoElement: ThemeRevealRootPseudo = toLight
-    ? '::view-transition-new(root)'
-    : '::view-transition-old(root)';
-  const zOrder: ThemeRevealZOrder = toLight
-    ? { oldRoot: 1, band1: 2, band2: 3, newRoot: 4 }
-    : { newRoot: 1, band1: 2, band2: 3, oldRoot: 4 };
+  const targetScale = (radius * 2) / THEME_REVEAL_BASE_SIZE;
+  const twistSign = direction === 'to-light' ? 1 : -1;
+  const enterRotationDeg = twistSign * THEME_REVEAL_ROTATION_DEG;
+  const exitRotationDeg = twistSign * THEME_REVEAL_ROTATION_DEG * 2;
 
-  const layers: ThemeRevealLayerSpec[] = [
-    {
-      id: 'vt-band-1',
-      token: '--accent-surface',
-      pseudoElement: '::view-transition-new(vt-band-1)',
-      duration: THEME_REVEAL_LAYER_MS,
-      delay: toLight ? 0 : THEME_REVEAL_ROOT_DELAY_MS,
+  const enterStart = formatTransform(THEME_REVEAL_MIN_SCALE, 0);
+  const covered = formatTransform(targetScale, enterRotationDeg);
+  const exitEnd = formatTransform(THEME_REVEAL_MIN_SCALE, exitRotationDeg);
+
+  const layers: ThemeRevealLayerSpec[] = THEME_REVEAL_LAYERS.map((layer) => ({
+    id: layer.id,
+    token: layer.token,
+    cssVar: layer.cssVar,
+    className: layer.className,
+    zIndex: layer.zIndex,
+    enter: {
+      fromTransform: enterStart,
+      toTransform: covered,
+      duration: layer.enterDuration,
+      delay: layer.enterDelay,
       easing: THEME_REVEAL_EASING,
-      zIndex: 2,
-      clipPath,
     },
-    {
-      id: 'vt-band-2',
-      token: '--accent-2-surface',
-      pseudoElement: '::view-transition-new(vt-band-2)',
-      duration: THEME_REVEAL_LAYER_MS,
-      delay: THEME_REVEAL_BAND_DELAY_MS,
+    exit: {
+      fromTransform: covered,
+      toTransform: exitEnd,
+      duration: layer.exitDuration,
+      delay: layer.exitDelay,
       easing: THEME_REVEAL_EASING,
-      zIndex: 3,
-      clipPath,
     },
-    {
-      id: 'root',
-      token: null,
-      pseudoElement: rootPseudoElement,
-      duration: THEME_REVEAL_LAYER_MS,
-      delay: toLight ? THEME_REVEAL_ROOT_DELAY_MS : 0,
-      easing: THEME_REVEAL_EASING,
-      zIndex: 4,
-      clipPath,
-    },
-  ];
+  }));
 
   return {
     direction,
-    duration: toLight ? THEME_REVEAL_TO_LIGHT_MS : THEME_REVEAL_TO_DARK_MS,
-    layerDuration: THEME_REVEAL_LAYER_MS,
+    duration: THEME_REVEAL_TOTAL_MS,
+    enterMs: THEME_REVEAL_ENTER_MS,
+    swapMs: THEME_REVEAL_SWAP_MS,
+    exitStartMs: THEME_REVEAL_EXIT_START_MS,
     easing: THEME_REVEAL_EASING,
+    baseSize: THEME_REVEAL_BASE_SIZE,
     radius,
-    rootPseudoElement,
-    zOrder,
+    targetScale,
+    enterRotationDeg,
+    exitRotationDeg,
+    polygonPoints: THEME_REVEAL_POLYGON_POINTS,
     layers,
   };
 }
-
-interface ViewTransitionHandle {
-  ready?: Promise<void>;
-  finished?: Promise<void>;
-  skipTransition?: () => void;
-}
-
-type ViewTransitionStarter = (
-  callback: () => void | Promise<void>
-) => ViewTransitionHandle;
 
 export interface ThemeRevealController {
   run: (
@@ -369,17 +317,44 @@ function resolveOrigin(
   return { x: window.innerWidth / 2, y: window.innerHeight / 2 };
 }
 
+function createHexaLayerSvg(
+  layer: ThemeRevealLayerSpec,
+  polygonPoints: string,
+  sizePx: string,
+  leftPx: string,
+  topPx: string
+): SVGSVGElement {
+  const svg = document.createElementNS(SVG_NS, 'svg');
+  svg.setAttribute('class', layer.className);
+  svg.setAttribute('viewBox', '0 0 100 100');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('focusable', 'false');
+  svg.dataset.hexaLayer = layer.id;
+  svg.style.width = sizePx;
+  svg.style.height = sizePx;
+  svg.style.left = leftPx;
+  svg.style.top = topPx;
+  svg.style.transform = layer.enter.fromTransform;
+
+  const polygon = document.createElementNS(SVG_NS, 'polygon');
+  polygon.setAttribute('points', polygonPoints);
+  polygon.setAttribute('fill', 'currentColor');
+  svg.appendChild(polygon);
+
+  return svg;
+}
+
 /**
- * Orchestrates two-way Dark <-> Light View Transitions with:
- * - shared transition lock + generation token + skipTransition() race guard
- * - snapshot guard written atomically with the new theme inside the callback
- * - two named solid-color band layers mounted only inside the callback and
- *   removed on finish, cancel, error, and rapid re-entry (zero DOM leftovers)
- * - background rAF pause/resume during any transition window
+ * Orchestrates silky 60/120/144Hz GPU-composited Dark <-> Light transitions:
+ * - Zero View Transition snapshot stall and zero clip-path mask passes
+ * - 3 staggered inline-SVG liquid hexagon layers matching PageCurtain tokens & S-curve
+ * - Outgoing palette pinned on overlay so the mid-veil theme swap has zero flash
+ * - Shared transition lock + generation token + background rAF pause/resume
  */
 export function createThemeReveal(): ThemeRevealController {
-  let active: ViewTransitionHandle | null = null;
-  let activeBands: HTMLElement[] = [];
+  let activeOverlay: HTMLElement | null = null;
+  let activeAnimations: Animation[] = [];
+  let timers: number[] = [];
   let generation = 0;
   let releaseLock: (() => void) | null = null;
 
@@ -389,64 +364,55 @@ export function createThemeReveal(): ThemeRevealController {
     release?.();
   };
 
-  const removeBands = (bands: HTMLElement[]): void => {
-    for (const band of bands) {
+  const clearTimers = (): void => {
+    for (const id of timers) {
+      window.clearTimeout(id);
+    }
+    timers = [];
+  };
+
+  const cancelAnimations = (): void => {
+    for (const animation of activeAnimations) {
       try {
-        band.remove();
+        animation.cancel();
       } catch {
         /* already detached */
       }
     }
+    activeAnimations = [];
   };
 
-  const removeActiveBands = (): void => {
-    if (activeBands.length === 0) return;
-    const bands = activeBands;
-    activeBands = [];
-    removeBands(bands);
-  };
-
-  const clearFlags = (): void => {
+  const removeOverlay = (): void => {
+    if (activeOverlay) {
+      try {
+        activeOverlay.remove();
+      } catch {
+        /* already detached */
+      }
+      activeOverlay = null;
+    }
     if (typeof document !== 'undefined') {
-      delete document.documentElement.dataset.vtDir;
       for (const stray of document.querySelectorAll<HTMLElement>(
-        '.theme-band'
+        '.theme-hexa'
       )) {
         stray.remove();
       }
     }
+  };
+
+  const clearFlags = (): void => {
+    clearTimers();
+    cancelAnimations();
+    removeOverlay();
+    if (typeof document !== 'undefined') {
+      delete document.documentElement.dataset.vtDir;
+    }
     releaseCurrentLock();
-  };
-
-  const skipActive = (): void => {
-    // Remove previous snapshot layers synchronously so the next transition's
-    // old snapshot never captures stale bands.
-    removeActiveBands();
-    if (!active) return;
-    const previous = active;
-    active = null;
-    try {
-      previous.skipTransition?.();
-    } catch {
-      /* transition already finished */
-    }
-  };
-
-  const mountBands = (bands: HTMLElement[]): void => {
-    for (const definition of THEME_REVEAL_BANDS) {
-      const element = document.createElement('div');
-      element.className = definition.className;
-      element.dataset.vtBand = definition.id;
-      element.setAttribute('aria-hidden', 'true');
-      document.body.appendChild(element);
-      bands.push(element);
-    }
   };
 
   return {
     cancel(): void {
       generation += 1;
-      skipActive();
       clearFlags();
     },
     run(
@@ -454,13 +420,12 @@ export function createThemeReveal(): ThemeRevealController {
       direction: ThemeRevealDirection,
       originInput?: Element | ThemeRevealOrigin | null
     ): void {
-      const starter = (
-        document as Document & { startViewTransition?: ViewTransitionStarter }
-      ).startViewTransition;
+      const canAnimate =
+        typeof Element !== 'undefined' &&
+        typeof Element.prototype.animate === 'function';
 
-      if (prefersReducedMotion() || typeof starter !== 'function') {
+      if (prefersReducedMotion() || !canAnimate) {
         generation += 1;
-        skipActive();
         clearFlags();
         apply();
         return;
@@ -472,95 +437,136 @@ export function createThemeReveal(): ThemeRevealController {
 
       const myGeneration = generation + 1;
       generation = myGeneration;
-      skipActive();
+      clearTimers();
+      cancelAnimations();
+      removeOverlay();
 
       const root = document.documentElement;
       const origin = resolveOrigin(originInput);
-
       const spec = buildThemeRevealSpec(
         origin,
         { width: window.innerWidth, height: window.innerHeight },
         direction
       );
-      const transitionBands: HTMLElement[] = [];
 
-      const cleanupTransition = (): void => {
-        removeBands(transitionBands);
-        if (activeBands === transitionBands) activeBands = [];
-        if (active === transition) active = null;
-        if (generation === myGeneration) {
-          clearFlags();
+      // Pin outgoing palette tokens on the overlay before the hidden swap so
+      // the veil stays rock-solid while the page underneath switches theme.
+      const computed = window.getComputedStyle(root);
+      const overlay = document.createElement('div');
+      overlay.className = 'theme-hexa';
+      overlay.dataset.direction = direction;
+      overlay.dataset.phase = 'enter';
+      overlay.setAttribute('aria-hidden', 'true');
+
+      for (const layer of spec.layers) {
+        const resolved = computed.getPropertyValue(layer.token).trim();
+        if (resolved) {
+          overlay.style.setProperty(layer.cssVar, resolved);
         }
+      }
+
+      const leftPx = `${(origin.x - spec.baseSize / 2).toFixed(2)}px`;
+      const topPx = `${(origin.y - spec.baseSize / 2).toFixed(2)}px`;
+      const sizePx = `${spec.baseSize}px`;
+
+      const layerElements = spec.layers.map((layer) => {
+        const element = createHexaLayerSvg(
+          layer,
+          spec.polygonPoints,
+          sizePx,
+          leftPx,
+          topPx
+        );
+        overlay.appendChild(element);
+        return { layer, element };
+      });
+
+      root.dataset.vtDir = direction;
+      document.body.appendChild(overlay);
+      activeOverlay = overlay;
+
+      const finishIfCurrent = (): void => {
+        if (generation !== myGeneration) return;
+        clearFlags();
       };
 
-      let transition: ViewTransitionHandle;
       try {
-        transition = starter.call(document, () => {
-          if (generation !== myGeneration) return;
-          // Guard + new theme + named bands land before the new snapshot so
-          // band tokens snap to the incoming theme and stay out of root.
-          root.dataset.vtDir = direction;
-          apply();
-          mountBands(transitionBands);
-          activeBands = transitionBands;
-        });
+        const enterAnims = layerElements.map(({ layer, element }) =>
+          element.animate(
+            [
+              { transform: layer.enter.fromTransform },
+              { transform: layer.enter.toTransform },
+            ],
+            {
+              duration: layer.enter.duration,
+              delay: layer.enter.delay,
+              easing: layer.enter.easing,
+              fill: 'both',
+            }
+          )
+        );
+        activeAnimations = enterAnims;
       } catch {
-        removeBands(transitionBands);
-        if (activeBands === transitionBands) activeBands = [];
         clearFlags();
+        apply();
+        return;
+      }
+
+      const swapTimer = window.setTimeout(() => {
+        if (generation !== myGeneration) return;
         try {
           apply();
         } catch {
-          /* theme callback failed */
+          clearFlags();
         }
-        return;
-      }
-      active = transition;
+      }, spec.swapMs);
 
-      const animateLayers = (): void => {
+      const exitTimer = window.setTimeout(() => {
         if (generation !== myGeneration) return;
-        for (const layer of spec.layers) {
-          try {
-            root.animate(
-              { clipPath: layer.clipPath },
-              {
-                duration: layer.duration,
-                delay: layer.delay,
-                easing: layer.easing,
-                fill: 'both',
-                pseudoElement: layer.pseudoElement,
-              }
+        overlay.dataset.phase = 'exit';
+        const previousAnims = activeAnimations;
+        const exitAnims: Animation[] = [];
+        try {
+          for (const { layer, element } of layerElements) {
+            element.style.transform = layer.exit.fromTransform;
+            exitAnims.push(
+              element.animate(
+                [
+                  { transform: layer.exit.fromTransform },
+                  { transform: layer.exit.toTransform },
+                ],
+                {
+                  duration: layer.exit.duration,
+                  delay: layer.exit.delay,
+                  easing: layer.exit.easing,
+                  fill: 'both',
+                }
+              )
             );
-          } catch {
-            /* pseudo-element animation unsupported; keep the instant theme swap */
           }
+          for (const prev of previousAnims) {
+            try {
+              prev.cancel();
+            } catch {
+              /* ignored */
+            }
+          }
+          activeAnimations = exitAnims;
+        } catch {
+          finishIfCurrent();
+          return;
         }
-      };
 
-      if (transition.ready) {
-        transition.ready.then(animateLayers, () => {
-          /* skipped before ready */
-        });
-      } else {
-        animateLayers();
-      }
+        Promise.allSettled(
+          exitAnims.map((animation) => animation.finished)
+        ).then(finishIfCurrent, finishIfCurrent);
+      }, spec.exitStartMs);
 
-      if (transition.finished) {
-        transition.finished
-          .then(cleanupTransition, cleanupTransition)
-          .catch(() => {
-            /* ignored */
-          });
-      } else if (transition.ready) {
-        transition.ready.then(
-          () => {
-            window.setTimeout(cleanupTransition, spec.duration + 32);
-          },
-          cleanupTransition
-        );
-      } else {
-        cleanupTransition();
-      }
+      const safetyTimer = window.setTimeout(
+        finishIfCurrent,
+        spec.duration + 120
+      );
+      timers.push(swapTimer, exitTimer, safetyTimer);
     },
   };
 }

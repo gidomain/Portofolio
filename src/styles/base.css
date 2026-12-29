@@ -147,89 +147,60 @@ ol {
   outline-offset: 4px;
 }
 
-/* Solid-color accent bands snapshotted as named View Transition layers.
-   Tokens match PageCurtain (back = accent-surface, mid = accent-2-surface);
-   view-transition-name stays inactive outside an active transition. */
-.theme-band {
+/* 100% GPU-composited 3-layer Liquid Hexagon overlay (same compositor pipeline
+   as PageCurtain). Tokens match PageCurtain: back = accent-surface,
+   mid = accent-2-surface, front = bg-ink. Static polygon, transform-only WAAPI. */
+.theme-hexa {
   position: fixed;
   inset: 0;
+  z-index: 2990;
+  overflow: hidden;
   pointer-events: none;
+  user-select: none;
+  contain: strict;
+  isolation: isolate;
 }
 
-.theme-band--accent {
-  background-color: var(--accent-surface);
+.theme-hexa__layer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: block;
+  overflow: visible;
+  pointer-events: none;
+  transform-origin: 50% 50%;
+  will-change: transform;
+  backface-visibility: hidden;
 }
 
-.theme-band--accent-2 {
-  background-color: var(--accent-2-surface);
+.theme-hexa__layer--back {
+  z-index: 1;
+  color: var(--hexa-back, var(--accent-surface));
 }
 
-html[data-vt-dir] .theme-band--accent {
-  view-transition-name: vt-band-1;
+.theme-hexa__layer--mid {
+  z-index: 2;
+  color: var(--hexa-mid, var(--accent-2-surface));
 }
 
-html[data-vt-dir] .theme-band--accent-2 {
-  view-transition-name: vt-band-2;
+.theme-hexa__layer--front {
+  z-index: 3;
+  color: var(--hexa-front, var(--bg-ink));
 }
 
-/* Two-way stacked View Transition choreography:
-   - to-light (default): old root z1 -> band1 z2 -> band2 z3 -> new root z4
-   - to-dark: new root z1 -> band1 z2 -> band2 z3 -> old root z4
-   Flatten the root group/pair wrappers so old/new root z-index can interleave
-   with the named band groups in the top-layer stacking context. */
-::view-transition-group(root),
-::view-transition-image-pair(root) {
-  display: contents;
-  animation: none;
-}
-
-::view-transition-old(root),
-::view-transition-new(root) {
-  animation: none;
-  mix-blend-mode: normal;
-}
-
-::view-transition-old(vt-band-1),
-::view-transition-new(vt-band-1),
-::view-transition-old(vt-band-2),
-::view-transition-new(vt-band-2) {
-  animation: none;
-  mix-blend-mode: normal;
-}
-
-/* The live DOM sits under the View Transition snapshot; pause ambient CSS
-   animations there so they do not compete with the clip-path frames. */
+/* Pause ambient CSS animations while the hexagon overlay is active so the
+   compositor stays dedicated to the 3 transform layers. */
 html[data-vt-dir] .vh-crew__live,
 html[data-vt-dir] .vh-avail i,
 html[data-vt-dir] .ftr-sticker__ring {
   animation-play-state: paused;
 }
 
-::view-transition-old(root) {
-  z-index: 1;
-}
-
-::view-transition-group(vt-band-1) {
-  z-index: 2;
-}
-
-::view-transition-group(vt-band-2) {
-  z-index: 3;
-}
-
-::view-transition-new(root) {
-  z-index: 4;
-}
-
-html[data-vt-dir='to-dark']::view-transition-new(root) {
-  z-index: 1;
-}
-
-html[data-vt-dir='to-dark']::view-transition-old(root) {
-  z-index: 4;
-}
-
 @media (prefers-reduced-motion: reduce) {
+  .theme-hexa {
+    display: none;
+  }
+
   *,
   *::before,
   *::after {
